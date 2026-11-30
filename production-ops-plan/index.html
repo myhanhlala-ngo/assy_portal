@@ -206,6 +206,25 @@ body:not(.editing) .editcol{display:none}
 tbody td[contenteditable="true"],tfoot td[contenteditable="true"]{background:#fffdf2; cursor:text}
 tbody td[contenteditable="true"]:focus,tfoot td[contenteditable="true"]:focus{outline:none; box-shadow:inset 0 0 0 2px var(--p1); background:#fff}
 body.editing tbody td{white-space:normal; overflow:visible}
+body.editing #tblA tbody td{white-space:nowrap; overflow:hidden}
+body.editing #tblA tbody td:focus{white-space:normal; overflow:visible; text-overflow:clip}
+body.editing #tblA tbody td.eo{background:#fff}
+body.editing #tblA tbody tr:nth-child(even) td.eo{background:#fafbfc}
+body.editing #tblA tbody td.eo:focus{background:#fff}
+select.cellsel.bare{border:0; background:transparent; padding:0 2px; font:inherit; font-size:10.5px; color:inherit; cursor:pointer; -webkit-appearance:none; appearance:none; max-width:none}
+select.cellsel.bare:hover{background:#eef3fb}
+#fmtBar .fxrow{flex-basis:100%; display:flex; align-items:center; gap:6px; border-top:1px solid #e3e8f0; padding-top:6px}
+#fmtBar:not(.on) .fxrow{display:none}
+#fxName{width:78px; height:28px; border:1px solid #d5dbe6; border-radius:6px; font:inherit; font-size:13px; font-weight:700; text-align:center; color:#1b2440}
+#fmtBar .fxlab{font-style:italic; font-weight:700; color:#6b7690; font-family:Georgia,serif; padding:0 4px}
+#fxIn{flex:1; height:28px; border:1px solid #d5dbe6; border-radius:6px; font:13px Consolas,'Malgun Gothic',monospace; padding:0 8px; color:#1b2440}
+#fxIn:focus,#fxName:focus{outline:none; border-color:#2f6fd6; box-shadow:0 0 0 2px rgba(47,111,214,.15)}
+#fmtBar .fxbtn{height:28px; min-width:28px; border:1px solid #d5dbe6; border-radius:6px; background:#fff; cursor:pointer; font-size:13px}
+#fmtBar .fxbtn.ok{color:#16a34a} #fmtBar .fxbtn.no{color:#d61f1f}
+#fmtBar .fxhelp{font-size:11px; color:#6b7690; white-space:nowrap}
+body.editing td.fxcell{background-image:linear-gradient(135deg,#16a34a 0 5px,transparent 5px) !important}
+td.fxref,th.fxref{outline:2px solid #7c3aed !important; outline-offset:-2px}
+td.fcopy,th.fcopy{outline:2px dashed #16a34a !important; outline-offset:-3px}
 body.editing tbody td[data-f]{background:#fffdf2; cursor:text}
 tbody td[data-f]:focus{outline:none; box-shadow:inset 0 0 0 2px var(--p1); background:#fff}
 .cellsel{border:1px solid var(--line); border-radius:3px; font:inherit; font-size:10.5px; padding:1px 2px; max-width:100%}
@@ -1425,6 +1444,7 @@ let STORE = { days: {}, versions: [], lang: 'both', writer: 'Xuân' };
 let CUR = '', DATA = null, plantFilter = {}, editing = false, lastSnap = 0;
 
 function persist(msg) {
+  if (window.__BATCH__) { window.__BATCH_DIRTY__ = 1; return; }
   try { localStorage.setItem(LSKEY, JSON.stringify(STORE)); } catch (e) { }
   const d = new Date();
   $('savedAt').innerHTML = `<span class="vi">Đã tự động lưu lúc ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</span><span class="ko"> 자동 저장됨</span>`;
@@ -2068,11 +2088,12 @@ $('btnTools').onclick = () => {
 /* ===== 렌더 ===== */
 function cell(i, f, html, cls, force) {
   const ed = (editing || force) ? ` contenteditable="true" data-i="${i}" data-f="${f}"` : '';
-  return `<td class="${cls || ''}"${ed}>${html}</td>`;
+  const eo = editing && !force ? ' eo' : '';
+  return `<td class="${(cls || '') + eo}"${ed}>${html}</td>`;
 }
-function plantSelect(i, cur) {
+function plantSelect(i, cur, bare) {
   const opt = PLANTS.map(p => `<option${p === cur ? ' selected' : ''}>${esc(p)}</option>`).join('');
-  return `<select class="cellsel" data-i="${i}" data-f="plant">${opt}</select>`;
+  return `<select class="cellsel${bare ? ' bare' : ''}" data-i="${i}" data-f="plant" title="Đổi xưởng · 공장 변경">${opt}</select>`;
 }
 function groupSelect(i, cur) {
   const opt = GROUPS.map(g => `<option${g === cur ? ' selected' : ''}>${g}</option>`).join('');
@@ -2096,27 +2117,25 @@ function render() {
   const GCOLS = ['totalQty','timeT','tProd','tRW','tIQC','tIBI','tTOT','timeD','dProd','dRW','dIQC','dIBI','dTOT','timeN','nProd','nRW','nIQC','nIBI','nTOT'];
   $('bodyA').innerHTML = view.map(({ it, i }, idx) => {
     const prev = view[idx - 1];
-    const isHead = editing || !prev || prev.it.group !== it.group || prev.it.name !== it.name;
+    const isHead = !prev || prev.it.group !== it.group || prev.it.name !== it.name;
     let span = 1;
-    if (!editing && isHead) {
+    if (isHead) {
       for (let j = idx + 1; j < view.length; j++) {
         if (view[j].it.group === it.group && view[j].it.name === it.name) span++; else break;
       }
     }
     const rs = span > 1 ? ` rowspan="${span}"` : '';
-    const g = (f, cls) => editing ? cell(i, f, F(it[f]), cls)
-      : (isHead ? `<td${rs} class="${cls || 'num'}">${NZ(Math.round(it[f]))}</td>` : '');
-    const gTime = (f) => {
-      if (editing) return cell(i, f, F(it[f]), 'num', true);
-      if (!isHead) return '';
-      return `<td${rs} class="num" contenteditable="true" data-i="${i}" data-f="${f}">${NZ(Math.round(it[f]))}</td>`;
-    };
-    const groupTd = editing ? cell(i, 'group', esc(it.group))
-      : (isHead ? `<td${rs}>${esc(it.group)}</td>` : '');
-    const nameTd = editing ? cell(i, 'name', esc(it.name), 'name')
-      : (isHead ? `<td${rs} class="name">${esc(it.name)}</td>` : '');
-    const plantTd = editing ? `<td class="ctr">${plantSelect(i, it.plant)}</td>`
-      : (isHead ? `<td${rs} class="dot ctr"><i style="background:${plantColor(it.plant)}"></i>${esc(it.plant)}</td>` : '');
+    // Sửa tay: giữ nguyên bố cục gộp ô như khi xem — chỉ thêm khả năng gõ vào ô (ô gộp = cả model)
+    const ged = (f, cls, html) => `<td${rs} class="${cls} eo" contenteditable="true" data-i="${i}" data-f="${f}">${html}</td>`;
+    const g = (f, cls) => !isHead ? ''
+      : editing ? ged(f, cls || 'num', NZ(Math.round(it[f])))
+      : `<td${rs} class="${cls || 'num'}">${NZ(Math.round(it[f]))}</td>`;
+    const gTime = (f) => !isHead ? ''
+      : `<td${rs} class="num" contenteditable="true" data-i="${i}" data-f="${f}">${NZ(Math.round(it[f]))}</td>`;
+    const groupTd = !isHead ? '' : editing ? ged('group', '', esc(it.group)) : `<td${rs}>${esc(it.group)}</td>`;
+    const nameTd = !isHead ? '' : editing ? ged('name', 'name', esc(it.name)) : `<td${rs} class="name">${esc(it.name)}</td>`;
+    const plantTd = !isHead ? ''
+      : `<td${rs} class="dot ctr"><i style="background:${plantColor(it.plant)}"></i>${editing ? plantSelect(i, it.plant, true) : esc(it.plant)}</td>`;
     return `<tr>
       ${groupTd}
       ${nameTd}
@@ -2676,7 +2695,17 @@ function commit(el) {
   const tbl = isItems ? DATA.items : DATA.roles;
   const row = tbl[i]; if (!row) return;
   const txt = el.textContent.trim();
+  if (el.dataset.o0 != null && txt === el.dataset.o0) return;      // không đổi → không tính lại
   snapshotThrottled('직접 수정 / Sửa trực tiếp');
+  const GF = ['group', 'name', 'totalQty', 'timeT', 'timeD', 'timeN', 'tProd', 'tRW', 'tIQC', 'tIBI', 'tTOT',
+    'dProd', 'dRW', 'dIQC', 'dIBI', 'dTOT', 'nProd', 'nRW', 'nIQC', 'nIBI', 'nTOT'];
+  if (isItems && GF.includes(f)) {                                  // ô gộp theo model → ghi cho mọi dòng của model
+    const sib = DATA.items.filter(x => x.group === row.group && x.name === row.name);
+    const val = (f === 'group' || f === 'name') ? (txt.replace(/\s*\(.*\)\s*$/, '') || row[f]) : N(txt);
+    sib.forEach(x => { x[f] = val; });
+    if (f === 'timeT' || f === 'timeD' || f === 'timeN') recalcGroup(row, f);
+    save(); render(); return;
+  }
   if (['qty', 'mach', 'day', 'night', 'uph', 'totalQty', 'timeT', 'timeD', 'timeN',
        'tProd', 'tRW', 'tIQC', 'tIBI', 'tTOT', 'dProd', 'dRW', 'dIQC', 'dIBI', 'dTOT',
        'nProd', 'nRW', 'nIQC', 'nIBI', 'nTOT'].includes(f)) {
@@ -2705,6 +2734,7 @@ $('footB').addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.kfield) { e.preventDefault(); e.target.blur(); }
 });
 ['bodyA', 'bodyB'].forEach(id => {
+  $(id).addEventListener('focusin', e => { const t = e.target; if (t.dataset && t.dataset.f && t.isContentEditable) t.dataset.o0 = t.textContent.trim(); });
   $(id).addEventListener('focusout', e => { if (e.target.dataset && e.target.dataset.f) commit(e.target); });
   $(id).addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.f) { e.preventDefault(); e.target.blur(); }
@@ -2715,7 +2745,8 @@ $('footB').addEventListener('keydown', e => {
     if (s.dataset.f === 'plant') {
       let v = s.value;
       if (v === '__new') { v = prompt('공장명 / Tên xưởng', DATA.items[i].plant || ''); if (!v) { render(); return; } }
-      DATA.items[i].plant = normPlant(v);
+      const it0 = DATA.items[i], pv = normPlant(v);
+      DATA.items.filter(x => x.group === it0.group && x.name === it0.name).forEach(x => { x.plant = pv; });
     } else DATA.roles[i].g = s.value || '';
     save(); render();
   });
@@ -2990,6 +3021,7 @@ const SAMPLE = {
     const el = e.target; if (!el || !el.matches || !el.matches(SEL) || e.isComposing) return;
     const k = e.key; let tgt = null, move = false;
     if (e.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight')) {
+      if (window.__XCLIP__) return;
       const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k];
       if ((dir === 'left' && !caretAt(el, 'start')) || (dir === 'right' && !caretAt(el, 'end'))) return;   // 셀 안 텍스트 선택
       if (!R.a) { R.a = el; R.b = el; }
@@ -3013,7 +3045,7 @@ const SAMPLE = {
 
   document.addEventListener('mousedown', e => {
     const c = e.target.closest && e.target.closest(SEL);
-    if (e.shiftKey && c && R.a !== c && document.activeElement && document.activeElement.matches && document.activeElement.matches(SEL) && tableOf(document.activeElement) === tableOf(c)) {
+    if (!window.__XCLIP__ && e.shiftKey && c && R.a !== c && document.activeElement && document.activeElement.matches && document.activeElement.matches(SEL) && tableOf(document.activeElement) === tableOf(c)) {
       if (!R.a) { R.a = document.activeElement; }
       R.b = c; paintRange(); e.preventDefault(); return;      // Shift+클릭 = 범위 선택
     }
@@ -3021,6 +3053,7 @@ const SAMPLE = {
   }, true);
 
   document.addEventListener('copy', e => {
+    if (window.__XCLIP__) return;
     const cs = rangeCells(); if (cs.length < 2) return;
     const tsv = gridOf(cs).map(r => r.map(c => c.textContent.trim().replace(/\t|\n/g, ' ')).join('\t')).join('\n');
     e.clipboardData.setData('text/plain', tsv); e.preventDefault();
@@ -3028,6 +3061,7 @@ const SAMPLE = {
   }, true);
 
   document.addEventListener('paste', e => {
+    if (window.__XCLIP__) return;
     const el = e.target && e.target.closest && e.target.closest(SEL); if (!el) return;
     const text = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
     const clean = text.replace(/\r/g, '');
@@ -3322,7 +3356,6 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
           var c = 0;
           Array.prototype.forEach.call(tr.cells, function(td){
             if (td.dataset.xc){ out.push({ td:td, r:r, c:+td.dataset.xpos, rs:td.rowSpan||1, cs:1, xc:td.dataset.xc, key: tbl.id+'|xc|'+td.dataset.xc+'|'+sn+'|'+ri }); return; }
-            if (td.dataset.fmtHid) { return; }
             while (occ[r+','+c]) c++;
             var rs = +(td.dataset.fmtRs0 || td.rowSpan || 1), cs = +(td.dataset.fmtCs0 || td.colSpan || 1);
             for (var a=0;a<rs;a++) for (var b=0;b<cs;b++) occ[(r+a)+','+(c+b)] = td;
@@ -3362,6 +3395,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
         tbl.querySelectorAll('[data-fmt-rs0]').forEach(function(td){ td.rowSpan = +td.dataset.fmtRs0; td.colSpan = +td.dataset.fmtCs0; delete td.dataset.fmtRs0; delete td.dataset.fmtCs0; });
         buildXcols(tbl);
         var g = grid(tbl), hide = (f.hide[id]||[]);
+        try { fxRun(tbl, g); } catch(e){ console.warn('fx', e); }
         g.forEach(function(o){
           var st = f.cells[o.key], td = o.td;
           td.dataset.fk = o.key;
@@ -3399,6 +3433,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       });
       paintSel();
     } finally { try { if (typeof mo!=='undefined') mo.takeRecords(); } catch(e){} applying = false; }
+    fxFlush();
   }
   var tmr = null;
   function later(){ clearTimeout(tmr); tmr = setTimeout(applyAll, 30); }
@@ -3409,17 +3444,31 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
   document.addEventListener('focusout', function(e){ if (e.target.closest && e.target.closest('td[data-fk]')) setTimeout(applyAll, 60); });
 
   /* ---------- chọn ô ---------- */
-  var SEL = { tbl:null, a:null, b:null }, drag = false;
+  var SEL = { tbl:null, a:null, b:null, areas:[] }, drag = false;
+  function areaRect(A){ return [Math.min(A.a.r, A.b.r), Math.min(A.a.c, A.b.c), Math.max(A.a.r+A.a.rs-1, A.b.r+A.b.rs-1), Math.max(A.a.c+A.a.cs-1, A.b.c+A.b.cs-1)]; }
+  function inRect(o, R){ return o.r<=R[2] && o.r+o.rs-1>=R[0] && o.c<=R[3] && o.c+o.cs-1>=R[1]; }
+  function allAreas(){ return (SEL.areas||[]).concat(SEL.a ? [{ a:SEL.a, b:SEL.b }] : []); }
+  function expandRect(g, R, tid){
+    var M = (F().merges[tid]||[]), ov = function(e){ return e[0]<=R[2] && e[2]>=R[0] && e[1]<=R[3] && e[3]>=R[1]; };
+    var grow = function(e){ var ch = false; if (e[0]<R[0]){ R[0]=e[0]; ch=true; } if (e[1]<R[1]){ R[1]=e[1]; ch=true; } if (e[2]>R[2]){ R[2]=e[2]; ch=true; } if (e[3]>R[3]){ R[3]=e[3]; ch=true; } return ch; };
+    for (var k=0, ch=true; ch && k<50; k++){
+      ch = false;
+      g.forEach(function(o){ if (o.xc || o.td.dataset.fmtHid) return; var e = [o.r, o.c, o.r+o.rs-1, o.c+o.cs-1]; if (ov(e) && grow(e)) ch = true; });
+      M.forEach(function(m){ if (ov(m) && grow(m)) ch = true; });
+    }
+    return R;
+  }
   function selCells(){
     if (!SEL.tbl || !SEL.a || !SEL.tbl.isConnected) return [];
-    var g = grid(SEL.tbl), r1 = Math.min(SEL.a.r, SEL.b.r), r2 = Math.max(SEL.a.r+SEL.a.rs-1, SEL.b.r+SEL.b.rs-1), c1 = Math.min(SEL.a.c, SEL.b.c), c2 = Math.max(SEL.a.c+SEL.a.cs-1, SEL.b.c+SEL.b.cs-1);
-    return g.filter(function(o){ return o.r<=r2 && o.r+o.rs-1>=r1 && o.c<=c2 && o.c+o.cs-1>=c1; });
+    var g = grid(SEL.tbl), tid = SEL.tbl.id, rs = allAreas().map(function(A){ return expandRect(g, areaRect(A), tid); });
+    return g.filter(function(o){ return !o.td.dataset.fmtHid && rs.some(function(R){ return inRect(o, R); }); });
   }
   function selRect(){ var cs = selCells(); if (!cs.length) return null; var r1=1e9,c1=1e9,r2=-1,c2=-1; cs.forEach(function(o){ r1=Math.min(r1,o.r); c1=Math.min(c1,o.c); r2=Math.max(r2,o.r+o.rs-1); c2=Math.max(c2,o.c+o.cs-1); }); return [r1,c1,r2,c2]; }
   function paintSel(){
     document.querySelectorAll('.fsel').forEach(function(td){ td.classList.remove('fsel'); });
     if (!isEdit()) return;
     selCells().forEach(function(o){ o.td.classList.add('fsel'); });
+    paintClip(); try { fxShow(); } catch(e){}
     syncRibbon();
   }
   function cellFromEvent(e){ var td = e.target.closest && e.target.closest('td,th'); if (!td) return null; var t = td.closest('table'); return t && TABLES.indexOf(t.id)>=0 ? td : null; }
@@ -3430,7 +3479,9 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (e.target.closest('button,select,input')) return;
     var inf = infoOf(td); if (!inf) return;
     if (e.shiftKey && SEL.tbl===inf.tbl && SEL.a){ SEL.b = inf.me; e.preventDefault(); }
-    else { SEL = { tbl:inf.tbl, a:inf.me, b:inf.me }; drag = true; }
+    else if ((e.ctrlKey||e.metaKey) && SEL.tbl===inf.tbl && SEL.a){ SEL.areas = allAreas(); SEL.a = SEL.b = inf.me; drag = true; e.preventDefault(); }
+    else { SEL = { tbl:inf.tbl, a:inf.me, b:inf.me, areas:[] }; drag = true; }
+    mouseSel = Date.now();
     paintSel();
   }, true);
   document.addEventListener('mouseover', function(e){
@@ -3486,7 +3537,11 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     '<button class="fb" data-a="decUp" title="Thêm số lẻ"><small>←.0<br>.00</small></button><button class="fb" data-a="decDn" title="Bớt số lẻ"><small>.00<br>→.0</small></button></span>'+
     '<span class="fg"><button class="fb" data-a="sum:sum"><b>Σ AutoSum</b></button><button class="fb fmt-dd" data-a="sumdd">▾</button></span>'+
     '<button class="fb" data-a="clear" title="Xóa định dạng ô đã chọn">⌫ Xóa định dạng</button>'+
-    '<span class="fmsg" id="fmtMsg"></span>';
+    '<span class="fmsg" id="fmtMsg"></span>'+
+    '<div class="fxrow"><input id="fxName" title="Địa chỉ ô — gõ địa chỉ (vd R15) rồi Enter để nhảy tới · 셀 주소" autocomplete="off">'+
+    '<button class="fxbtn no" id="fxNo" title="Hủy (Esc)">✕</button><button class="fxbtn ok" id="fxOk" title="Nhập (Enter)">✓</button>'+
+    '<span class="fxlab">fx</span><input id="fxIn" autocomplete="off" spellcheck="false" placeholder="Chọn ô rồi nhập giá trị hoặc công thức, vd =Q15+N15-I15-O15+P15 · 값 또는 수식 입력">'+
+    '<span class="fxhelp">SUM · AVERAGE · MIN · MAX · COUNT · ROUND · IF · ABS</span></div>';
   var tabs = document.querySelector('.tabs'); if (tabs) tabs.parentNode.insertBefore(bar, tabs.nextSibling); else document.body.insertBefore(bar, document.body.firstChild);
 
   function syncRibbon(){
@@ -3534,6 +3589,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       var dels = []; cs.forEach(function(o){ var tr = o.td.parentNode, b = tr.querySelector('.delbtn'); if (b && dels.indexOf(b)<0) dels.push(b); });
       if (!dels.length){ toastF('Dòng đã chọn không xóa được · 삭제 가능한 행이 아닙니다'); return; }
       if (!confirm('Xóa '+dels.length+' dòng đã chọn? · 선택한 '+dels.length+'행 삭제?')) return;
+      try { if (tbl && (tbl.id==='tblA' || tbl.id==='tblB')) dels.map(function(b){ return b.closest('tr').sectionRowIndex; }).sort(function(a,b){ return b-a; }).forEach(function(ri){ shiftRows(tbl, ri, -1); }); } catch(e){ console.warn(e); }
       dels.sort(function(a,b){ return (+b.dataset.i) - (+a.dataset.i); });
       var oc = window.confirm; window.confirm = function(){ return true; };
       try { dels.forEach(function(b){ var bb = document.querySelector('.delbtn[data-del="'+b.dataset.del+'"][data-i="'+b.dataset.i+'"]'); if (bb) bb.click(); }); } finally { window.confirm = oc; }
@@ -3573,6 +3629,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       '<div class="fm-alrow">'+al('ha:left','⫷','Căn trái')+al('ha:center','☰','Căn giữa')+al('ha:right','⫸','Căn phải')+al('va:top','⤒','Căn trên')+al('va:middle','⇕','Căn giữa dọc')+al('va:bottom','⤓','Căn dưới')+'<button class="fm-al wide" data-v="wrap">↵ Wrap Text</button></div><hr>'+
       it('copy','⧉','Sao chép','복사')+
       it('cut','✂','Cắt','잘라내기')+
+      it('paste','📋','Dán','붙여넣기')+
       it('clear','⌫','Xóa nội dung','내용 지우기'),
       function(v){ menuAct(v, I); });
   }
@@ -3584,6 +3641,8 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (typeof lockGuard==='function' && lockGuard()) return;
     var idx = function(tr){ var b = tr && tr.querySelector('[data-i]'); return b ? +b.dataset.i : null; };
     var is = I.rows.map(idx).filter(function(x){ return x!=null; });
+    var ref = (id==='tblA' && is.length) ? DATA.items[below ? Math.max.apply(null,is) : Math.min.apply(null,is)] : null;
+    if ((id==='tblA' || id==='tblB') && I.ri.length) shiftRows(tbl, below ? I.ri[I.ri.length-1]+1 : I.ri[0], n, I.ri);
     noRender(function(){
       for (var k=0;k<n;k++){
         if (id==='tblB'){ DATA.roles.push(blankRole()); }
@@ -3591,7 +3650,10 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       }
       if (id!=='tblCapa' && is.length){
         var arr = id==='tblB' ? DATA.roles : DATA.items, at = below ? Math.max.apply(null,is)+1 : Math.min.apply(null,is);
-        var add = arr.splice(arr.length-n, n); Array.prototype.splice.apply(arr, [at,0].concat(add));
+        var add = arr.splice(arr.length-n, n);
+        if (ref) add = add.map(function(){ var x = JSON.parse(JSON.stringify(ref)); x.qty = 0; x.spec = ''; x.code = ''; return x; });   // cùng model → nằm trong ô gộp
+        Array.prototype.splice.apply(arr, [at,0].concat(add));
+        if (ref) try { recalcGroup(add[0], 'qty'); } catch(e){}
       }
     });
     toastF('Đã chèn '+n+' dòng · '+n+'행 삽입');
@@ -3625,6 +3687,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
   }
   function clearSel(I){
     if (typeof lockGuard==='function' && lockGuard()) return;
+    try { I.cs.forEach(function(o){ if (!o.xc) fxSet(SEL.tbl.id, o.r, o.c, null); }); } catch(e){}
     var n = 0, xv = XV();
     noRender(function(){
       I.cs.forEach(function(o){
@@ -3655,8 +3718,9 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (v==='unmerge'){ var f2 = F(), id2 = SEL.tbl.id, rc2 = I.rc; f2.merges[id2] = (f2.merges[id2]||[]).filter(function(m){ return !(m[0]<=rc2[2] && m[2]>=rc2[0] && m[1]<=rc2[3] && m[3]>=rc2[1]); }); save1(); return toastF('Đã bỏ hòa ô · 셀 분할'); }
     if (v.indexOf('ha:')===0 || v.indexOf('va:')===0){ var k = v.split(':'); return setAll(k[0], k[1]); }
     if (v==='wrap') return toggle('wrap');
-    if (v==='copy') return copySel(I);
-    if (v==='cut'){ copySel(I); return clearSel(I); }
+    if (v==='copy') return xCopy(false);
+    if (v==='cut') return xCopy(true);
+    if (v==='paste') return xPasteMenu();
     if (v==='clear') return clearSel(I);
   }
   function merge(){
@@ -3685,6 +3749,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (a==='pct') return setAll('nf', first().nf==='pct' ? null : 'pct');
     if (a==='comma') return setAll('nf', 'comma');
     if (a==='decUp'||a==='decDn'){ return each(function(st, o){ var raw = o.td.dataset.fmtRaw!=null ? o.td.dataset.fmtRaw : o.td.textContent, cur = st.dec!=null ? st.dec : ((String(numOf(raw)||'').split('.')[1]||'').length); st.dec = Math.max(0, Math.min(6, cur + (a==='decUp'?1:-1))); if (!st.nf) st.nf = 'comma'; }); }
+    if (a==='sum:sum' && autoSumFx()) return;
     if (a.indexOf('sum:')===0) return aggregate(a.slice(4));
     if (a==='sumdd') return pop(b, menu([['sum','Σ Tổng · 합계 (Sum)'],['avg','x̄ Trung bình · 평균 (Average)'],['count','# Đếm số ô · 개수 (Count)'],['max','▲ Lớn nhất · 최대 (Max)'],['min','▼ Nhỏ nhất · 최소 (Min)']]), aggregate);
     if (a==='clear') return each(function(st){ Object.keys(st).forEach(function(k){ delete st[k]; }); });
@@ -3699,6 +3764,491 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
   });
   // bật/tắt Sửa tay → cập nhật thanh
   var be = $id('btnEdit'); if (be) new MutationObserver(syncRibbon).observe(be, { attributes:true, attributeFilter:['aria-pressed','disabled','class'] });
+
+  /* ---------- Sao chép / Dán kiểu Excel (nhiều vùng) · 엑셀식 복사·붙여넣기 ----------
+     - Ctrl+bấm / Ctrl+kéo: chọn thêm vùng · Shift+bấm / Shift+mũi tên: mở rộng vùng
+     - Ctrl+C / Ctrl+X: sao chép / cắt (viền xanh nét đứt) · Esc: bỏ
+     - Ctrl+V: dán bảng từ Excel hoặc từ trang; 1 giá trị → điền cả vùng chọn; vùng chọn là bội số → lặp lại
+     - Delete: xóa nội dung vùng chọn · Ctrl+D / Ctrl+R: điền xuống / sang phải */
+  window.__XCLIP__ = 1;
+  var CLIP = null, mouseSel = 0;
+  function visible(o){ return o.td.style.display!=='none'; }
+  function axes(g){
+    var hide = F().hide[SEL.tbl.id]||[], R = {}, C = {};
+    g.forEach(function(o){ if (!visible(o)) return; for (var a=0;a<o.rs;a++) R[o.r+a] = 1; if (o.xc) C[o.c] = 1; else for (var b=0;b<o.cs;b++) if (hide.indexOf(o.c+b)<0) C[o.c+b] = 1; });
+    var num = function(x){ return Object.keys(x).map(Number).sort(function(p,q){ return p-q; }); };
+    return { rows: num(R), cols: num(C) };
+  }
+  function at(g, r, c){ for (var i=0;i<g.length;i++){ var o = g[i]; if (o.r===r && o.c===c && visible(o)) return o; } return null; }
+  function covered(g, r, c){ return g.some(function(o){ return visible(o) && !o.xc && o.r<=r && o.r+o.rs-1>=r && o.c<=c && o.c+o.cs-1>=c && !(o.r===r && o.c===c); }); }
+  function txtOf(o){ var sl = o.td.querySelector('select'); if (sl) return sl.value; return cellText(o); }
+  function buildMatrix(){
+    var g = grid(SEL.tbl), cs = selCells().filter(visible), ax = axes(g);
+    var rs = {}, cl = {}; cs.forEach(function(o){ rs[o.r] = 1; cl[o.c] = 1; });
+    var rows = ax.rows.filter(function(r){ return rs[r]; }), cols = ax.cols.filter(function(c){ return cl[c]; });
+    var M = [], K = [], P2 = [];
+    rows.forEach(function(r){ var line = [], kl = [], pl = []; cols.forEach(function(c){ var o = at(g, r, c); var ok = o && cs.some(function(x){ return x.td===o.td; }); line.push(ok ? txtOf(o) : ''); kl.push(ok ? o.key : null); pl.push(ok && !o.xc ? { r:o.r, c:o.c, f:fxGet(SEL.tbl.id, o.r, o.c) } : null); }); M.push(line); K.push(kl); P2.push(pl); });
+    return { M:M, K:K, P:P2 };
+  }
+  function toTSV(M){ return M.map(function(r){ return r.map(function(v){ v = String(v==null?'':v); return /[\t\n"]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }).join('\t'); }).join('\n'); }
+  function parseTSV(s){
+    s = String(s||'').replace(/\r\n?/g,'\n'); if (s.slice(-1)==='\n') s = s.slice(0,-1);
+    var rows = [[]], f = '', q = false;
+    for (var i=0;i<s.length;i++){ var ch = s[i];
+      if (q){ if (ch==='"'){ if (s[i+1]==='"'){ f+='"'; i++; } else q = false; } else f += ch; }
+      else if (ch==='"' && f===''){ q = true; }
+      else if (ch==='\t'){ rows[rows.length-1].push(f); f=''; }
+      else if (ch==='\n'){ rows[rows.length-1].push(f); f=''; rows.push([]); }
+      else f += ch; }
+    rows[rows.length-1].push(f); return rows;
+  }
+  function writeClip(text){
+    try { navigator.clipboard.writeText(text).catch(fb); } catch(e){ fb(); }
+    function fb(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e){} ta.remove(); }
+  }
+  function xCopy(cut){
+    if (!SEL.a){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var B = buildMatrix(), text = toTSV(B.M);
+    CLIP = { text:text, K:B.K, P:B.P, tbl:SEL.tbl.id, rects:allAreas().map(areaRect), cut:!!cut };
+    writeClip(text); paintClip();
+    var n = B.M.length+'×'+(B.M[0]||[]).length;
+    toastF((cut ? 'Đã cắt ' : 'Đã sao chép ')+n+' ô — Ctrl+V để dán · '+(cut?'잘라내기':'복사')+' '+n);
+  }
+  function paintClip(){
+    document.querySelectorAll('.fcopy').forEach(function(td){ td.classList.remove('fcopy'); });
+    if (!CLIP || !isEdit()) return; var t = $id(CLIP.tbl); if (!t) return;
+    grid(t).forEach(function(o){ if (CLIP.rects.some(function(R){ return inRect(o, R); })) o.td.classList.add('fcopy'); });
+  }
+  function batch(fn){
+    var r0 = window.render; window.render = function(){}; window.__BATCH__ = 1; window.__BATCH_DIRTY__ = 0;
+    try { fn(); } finally { window.render = r0; window.__BATCH__ = 0; }
+    if (window.__BATCH_DIRTY__) persist('Đã cập nhật · 업데이트됨'); else try { persist(); } catch(e){}
+    r0();
+  }
+  // ghi 1 giá trị vào 1 ô (chỉ ô nhập tay; ô tự tính bỏ qua). Trả về true nếu ghi được
+  function writeCell(o, v){
+    var td = o.td, d = td.dataset, tbl = td.closest('table');
+    v = String(v==null?'':v).trim();
+    if (d.xc){ if (d.xhead) return false; var xv = XV(), k = tbl.id+'|'+d.xc; xv[k] = xv[k] || {}; if (v) xv[k][d.xr] = v; else delete xv[k][d.xr]; return true; }
+    var sl = td.querySelector('select[data-f]');
+    if (sl && !d.f){
+      var i = +sl.dataset.i;
+      if (sl.dataset.f==='plant'){ var it0 = DATA.items[i]; if (!it0 || !v) return false; var pv = normPlant(v);
+        DATA.items.filter(function(x){ return x.group===it0.group && x.name===it0.name; }).forEach(function(x){ x.plant = pv; }); return true; }
+      if (sl.dataset.f==='g' && DATA.roles[i]){ DATA.roles[i].g = (GROUPS.indexOf(v)>=0) ? v : ''; return true; }
+      return false;
+    }
+    if (!td.isContentEditable && !d.f && !d.kfield && !d.capa) return false;
+    var fake = { dataset: d, textContent: v, closest: function(q){ return td.closest(q); } };
+    if (d.kfield){ commitFoot(fake); return true; }
+    if (d.capa && d.f){ if (d.f==='__rename' && !v) return false; commitCapa(fake); return true; }
+    if (d.f && td.closest('#bodyA,#bodyB')){ if (!v && /^(group|name|label)$/.test(d.f)) return false; commit(fake); return true; }
+    return false;
+  }
+  function fmtCopy(srcKey, dstKey){
+    var f = F(); if (!dstKey || srcKey===dstKey) return;
+    if (srcKey && f.cells[srcKey]) f.cells[dstKey] = JSON.parse(JSON.stringify(f.cells[srcKey])); else delete f.cells[dstKey];
+  }
+  function pasteMatrix(M, clip){
+    if (typeof lockGuard==='function' && lockGuard()) return;
+    var g = grid(SEL.tbl), ax = axes(g), mr = M.length, mc = Math.max.apply(null, M.map(function(r){ return r.length; }));
+    var single = mr===1 && mc===1, jobs = [], seen = {};
+    allAreas().forEach(function(A){
+      var R = areaRect(A);
+      var rr = ax.rows.filter(function(r){ return r>=R[0] && r<=R[2]; }), cc = ax.cols.filter(function(c){ return c>=R[1] && c<=R[3]; });
+      if (!rr.length || !cc.length) return;
+      var nr = mr, nc = mc;
+      if (single || (rr.length % mr===0 && cc.length % mc===0)){ nr = rr.length; nc = cc.length; }     // điền / lặp lại theo vùng chọn
+      var r0 = ax.rows.indexOf(rr[0]), c0 = ax.cols.indexOf(cc[0]);
+      for (var y=0;y<nr;y++) for (var x=0;x<nc;x++){
+        var r = ax.rows[r0+y], c = ax.cols[c0+x]; if (r==null || c==null) continue;
+        var o = at(g, r, c); if (!o || seen[o.key]) continue; seen[o.key] = 1;
+        var v = (M[y % mr]||[])[x % mc]; if (v==null) v = '';
+        jobs.push({ o:o, v:v, src: clip && clip.K[y % mr] ? clip.K[y % mr][x % mc] : undefined, sp: clip && clip.tbl===SEL.tbl.id && clip.P && clip.P[y % mr] ? clip.P[y % mr][x % mc] : null });
+      }
+    });
+    if (!jobs.length) return;
+    snapshotThrottled && snapshotThrottled('붙여넣기 / Dán');
+    var n = 0, skip = 0;
+    batch(function(){
+      // ô của bảng A thuộc cùng model: ghi ô số lượng trước, ô gộp (giờ) sau để tính lại đúng
+      jobs.forEach(function(j){ try { if (fxJob(j) || writeCell(j.o, j.v)) n++; else skip++; } catch(e){ console.warn(e); skip++; } });
+      if (clip && clip.tbl===SEL.tbl.id) jobs.forEach(function(j){ if (j.src!==undefined) fmtCopy(j.src, j.o.key); });
+      if (clip && clip.cut){                                       // cắt: xóa ô nguồn không bị dán đè
+        var t = $id(clip.tbl), dst = {}; jobs.forEach(function(j){ dst[j.o.td.dataset.fk || j.o.key] = 1; });
+        if (t) grid(t).forEach(function(o){ if (clip.rects.some(function(R){ return inRect(o, R); }) && !dst[o.key] && !seen[o.key]){ try { if (!o.xc) fxSet(clip.tbl, o.r, o.c, null); var d = o.td.dataset; if (!/^(group|name|label|plant)$/.test(d.f||'')) writeCell(o, ''); } catch(e){} } });
+        CLIP = null;
+      }
+    });
+    toastF('Đã dán '+n+' ô'+(skip ? ' · bỏ qua '+skip+' ô tự tính' : '')+' · '+n+'칸 붙여넣기');
+  }
+  function xPasteMenu(){
+    if (!navigator.clipboard || !navigator.clipboard.readText){ toastF('Dùng Ctrl+V để dán · Ctrl+V로 붙여넣기'); return; }
+    navigator.clipboard.readText().then(function(t){ pasteMatrix(parseTSV(t), CLIP && CLIP.text===t.replace(/\r\n?/g,'\n').replace(/\n$/,'') ? CLIP : null); },
+      function(){ toastF('Trình duyệt chặn đọc clipboard — dùng Ctrl+V · Ctrl+V로 붙여넣기'); });
+  }
+  function fill(dir){
+    var g = grid(SEL.tbl), ax = axes(g), jobs = [];
+    allAreas().forEach(function(A){
+      var R = areaRect(A), rr = ax.rows.filter(function(r){ return r>=R[0] && r<=R[2]; }), cc = ax.cols.filter(function(c){ return c>=R[1] && c<=R[3]; });
+      var spOf = function(s){ return s.xc ? null : { r:s.r, c:s.c, f:fxGet(SEL.tbl.id, s.r, s.c) }; };
+      if (dir==='down') cc.forEach(function(c){ var s = at(g, rr[0], c); if (!s) return; rr.slice(1).forEach(function(r){ var o = at(g, r, c); if (o && o!==s) jobs.push({ o:o, v:txtOf(s), src:s.key, sp:spOf(s) }); }); });
+      else rr.forEach(function(r){ var s = at(g, r, cc[0]); if (!s) return; cc.slice(1).forEach(function(c){ var o = at(g, r, c); if (o && o!==s) jobs.push({ o:o, v:txtOf(s), src:s.key, sp:spOf(s) }); }); });
+    });
+    if (!jobs.length){ toastF('Chọn vùng từ 2 ô trở lên · 2칸 이상 선택'); return; }
+    if (typeof lockGuard==='function' && lockGuard()) return;
+    var n = 0; batch(function(){ jobs.forEach(function(j){ try { if (fxJob(j) || writeCell(j.o, j.v)) n++; } catch(e){} fmtCopy(j.src, j.o.key); }); });
+    toastF('Đã điền '+(dir==='down'?'xuống':'sang phải')+' '+n+' ô · 채우기');
+  }
+  function textSelInside(){
+    var ae = document.activeElement, s = window.getSelection();
+    if (!ae || !ae.isContentEditable || !s.rangeCount || s.isCollapsed) return false;
+    return s.toString().trim() !== ae.textContent.trim();       // bôi đen 1 phần chữ trong ô
+  }
+  function multi(){ return (SEL.areas||[]).length>0 || selCells().length>1; }
+  function inOurTable(t){ var tb = t && t.closest && t.closest('table'); return !!(tb && TABLES.indexOf(tb.id)>=0); }
+  document.addEventListener('keydown', function(e){
+    if (!isEdit() || !SEL.a || e.isComposing) return;
+    var t = e.target, ok = inOurTable(t) || t===document.body;
+    if (!ok) return;
+    var k = e.key, ctl = e.ctrlKey||e.metaKey, kl = (k||'').toLowerCase();
+    if (k==='Escape' && CLIP){ CLIP = null; paintClip(); return; }
+    if (ctl && (kl==='c' || kl==='x') && !e.shiftKey && !e.altKey){
+      if (!multi() && textSelInside()) return;                  // copy chữ bình thường trong 1 ô
+      e.preventDefault(); e.stopPropagation(); xCopy(kl==='x'); return;
+    }
+    if (ctl && (kl==='d' || kl==='r') && !e.shiftKey && !e.altKey){ e.preventDefault(); e.stopPropagation(); fill(kl==='d' ? 'down' : 'right'); return; }
+    if ((k==='Delete' || (k==='Backspace' && t===document.body)) && multi()){ e.preventDefault(); e.stopPropagation(); clearSel({ cs: selCells() }); return; }
+    if (e.shiftKey && !ctl && /^Arrow/.test(k)){
+      var td = t.closest && t.closest('td,th');
+      if (td && td.isContentEditable && !multi() && (k==='ArrowLeft' || k==='ArrowRight')){
+        var s = window.getSelection(); if (s.rangeCount && !s.isCollapsed && s.toString().trim()!==td.textContent.trim()) return;  // đang bôi chữ
+      }
+      var g = grid(SEL.tbl), ax = axes(g), b = SEL.b;
+      var ri = ax.rows.indexOf(b.r), ci = ax.cols.indexOf(b.c);
+      if (k==='ArrowDown') ri = Math.min(ax.rows.length-1, ri + b.rs); if (k==='ArrowUp') ri = Math.max(0, ri-1);
+      if (k==='ArrowRight') ci = Math.min(ax.cols.length-1, ci + (b.xc?1:b.cs)); if (k==='ArrowLeft') ci = Math.max(0, ci-1);
+      var r = ax.rows[ri], c = ax.cols[ci], nb = at(g, r, c);
+      if (!nb) nb = g.filter(function(o){ return visible(o) && o.r<=r && o.r+o.rs-1>=r && o.c<=c && o.c+o.cs-1>=c; })[0];
+      if (nb){ SEL.b = nb; paintSel(); }
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+  }, true);
+  document.addEventListener('copy', function(e){
+    if (!isEdit() || !SEL.a || !(inOurTable(e.target) || e.target===document.body)) return;
+    if (!multi() && textSelInside()) return;
+    var B = buildMatrix(), text = toTSV(B.M);
+    CLIP = { text:text, K:B.K, P:B.P, tbl:SEL.tbl.id, rects:allAreas().map(areaRect), cut:false };
+    e.clipboardData.setData('text/plain', text); e.preventDefault(); paintClip();
+  }, true);
+  document.addEventListener('paste', function(e){
+    if (!isEdit() || !SEL.a) return;
+    var t = e.target; if (!(inOurTable(t) || t===document.body)) return;
+    var raw = (e.clipboardData && e.clipboardData.getData('text/plain')) || '';
+    var norm = raw.replace(/\r\n?/g,'\n').replace(/\n$/,'');
+    var M = parseTSV(raw), single = M.length===1 && M[0].length===1, fromUs = CLIP && CLIP.text===norm;
+    if (single && !multi() && !fromUs){                          // 1 giá trị vào 1 ô → dán chữ như bình thường
+      if (t.isContentEditable){ e.preventDefault(); document.execCommand('insertText', false, M[0][0].trim()); }
+      return;
+    }
+    e.preventDefault(); e.stopPropagation();
+    var ae = document.activeElement; if (ae && ae.isContentEditable) { ae.dataset.o0 = ae.textContent.trim(); }
+    pasteMatrix(M, fromUs ? CLIP : null);
+  }, true);
+  // di chuyển bằng phím (Tab/Enter/mũi tên) → ô đang đứng thành vùng chọn mới như Excel
+  document.addEventListener('focusin', function(e){
+    if (!isEdit() || Date.now() - mouseSel < 400) return;
+    var td = e.target.closest && e.target.closest('td,th'); if (!td) return;
+    var inf = infoOf(td); if (!inf) return;
+    SEL = { tbl:inf.tbl, a:inf.me, b:inf.me, areas:[] }; paintSel();
+  });
+
+  /* ---------- Công thức kiểu Excel · 엑셀식 수식 ----------
+     - Địa chỉ ô: cột A,B,C… × hàng 1,2,3… của từng bảng (tính cả dòng tiêu đề) — xem ở ô địa chỉ bên trái thanh fx
+     - Gõ "=" trong ô hoặc trên thanh fx; bấm/kéo chuột vào ô khác để chèn địa chỉ; Enter để nhập
+     - Công thức lưu theo từng ngày (DATA._fx); ô nhập tay nhận kết quả vào dữ liệu, ô tự tính chỉ hiển thị kết quả
+     - Copy/Ctrl+V, Ctrl+D/R: địa chỉ tương đối tự dời như Excel ($A$1 = cố định) */
+  function FXS(){ try { DATA._fx = DATA._fx || {}; return DATA._fx; } catch(e){ return {}; } }
+  function fxGet(tid, r, c){ var m = FXS()[tid]; return m ? m[r+'|'+c] : undefined; }
+  function fxSet(tid, r, c, fm){ var X = FXS(); if (fm){ X[tid] = X[tid] || {}; X[tid][r+'|'+c] = fm; } else if (X[tid]){ delete X[tid][r+'|'+c]; if (!Object.keys(X[tid]).length) delete X[tid]; } }
+  function addrOf(o){ return o && !o.xc ? colLetter(o.c) + (o.r+1) : ''; }
+  function colIdx(L){ var n = 0; for (var i=0;i<L.length;i++) n = n*26 + (L.charCodeAt(i)-64); return n-1; }
+  function normF(f){ return '=' + String(f).replace(/^\s*=/, '').replace(/("[^"]*")|[a-z]+/g, function(m, q){ return q || m.toUpperCase(); }); }
+  function shiftF(f, dr, dc){
+    return f.replace(/("[^"]*")|(\$?)([A-Z]{1,3})(\$?)(\d+)(?![\w(])/g, function(m, q, d1, L, d2, R){
+      if (q) return q; var c = colIdx(L) + (d1 ? 0 : dc), r = +R + (d2 ? 0 : dr);
+      return (c<0 || r<1) ? '#REF!' : d1 + colLetter(c) + d2 + r; });
+  }
+  function flat(a){ var o = []; (function f(x){ if (Array.isArray(x)) x.forEach(f); else if (x && typeof x==='object' && 'length' in x) Array.prototype.forEach.call(x, f); else o.push(x); })(a); return o; }
+  function nums(a){ return flat(a).filter(function(x){ return typeof x==='number' && isFinite(x); }); }
+  function rnd(x, n, mode){ n = +n || 0; var p = Math.pow(10, n), v = Math.abs(x)*p; v = mode==='up' ? Math.ceil(v-1e-9) : mode==='down' ? Math.floor(v+1e-9) : Math.round(v+1e-9); return (x<0?-1:1)*v/p; }
+  var FN = {
+    SUM: function(){ return nums(arguments).reduce(function(a,b){ return a+b; }, 0); },
+    AVERAGE: function(){ var n = nums(arguments); if (!n.length) throw 'DIV'; return n.reduce(function(a,b){ return a+b; }, 0)/n.length; },
+    MIN: function(){ var n = nums(arguments); return n.length ? Math.min.apply(null, n) : 0; },
+    MAX: function(){ var n = nums(arguments); return n.length ? Math.max.apply(null, n) : 0; },
+    COUNT: function(){ return nums(arguments).length; },
+    COUNTA: function(){ return flat(arguments).filter(function(x){ return x!=='' && x!=null; }).length; },
+    ROUND: function(x, n){ return rnd(+x, n); }, ROUNDUP: function(x, n){ return rnd(+x, n, 'up'); }, ROUNDDOWN: function(x, n){ return rnd(+x, n, 'down'); },
+    INT: function(x){ return Math.floor(+x); }, ABS: function(x){ return Math.abs(+x); },
+    IF: function(c, a, b){ return c ? a : (b===undefined ? false : b); },
+    AND: function(){ return flat(arguments).every(Boolean); }, OR: function(){ return flat(arguments).some(Boolean); },
+    IFERROR: function(v, alt){ return (typeof v==='number' && !isFinite(v)) || (typeof v==='string' && /^#/.test(v)) ? alt : v; }
+  };
+  var FXC = {};
+  function compileF(f){
+    if (FXC[f]) return FXC[f];
+    var src = f.replace(/^=/, ''), re = /\s+|"([^"]*)"|(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?|([A-Z][A-Z0-9.]*)(?=\s*\()|(\d+(?:\.\d+)?)(%?)|(<>|<=|>=|[-+*\/^(),<>=&])/y, js = '', m, last = 0;
+    var rc = function(a){ var x = /\$?([A-Z]{1,3})\$?(\d+)/.exec(a); return [ +x[2]-1, colIdx(x[1]) ]; };
+    re.lastIndex = 0;
+    while (re.lastIndex < src.length){
+      last = re.lastIndex; m = re.exec(src); if (!m || re.lastIndex===last) throw 'NAME';
+      if (m[1]!==undefined) js += JSON.stringify(m[1]);
+      else if (m[2]){ var p = rc(m[2]); if (m[3]){ var q = rc(m[3]); js += 'RG('+Math.min(p[0],q[0])+','+Math.min(p[1],q[1])+','+Math.max(p[0],q[0])+','+Math.max(p[1],q[1])+')'; } else js += 'V('+p[0]+','+p[1]+')'; }
+      else if (m[4]){ if (!FN[m[4]]) throw 'NAME'; js += 'FN.'+m[4]; }
+      else if (m[5]) js += m[6] ? '('+m[5]+'/100)' : m[5];
+      else if (m[7]) js += ({ '^':'**', '=':'==', '<>':'!=', '&':'+""+' })[m[7]] || m[7];
+    }
+    if (!js) throw 'NAME';
+    return (FXC[f] = new Function('V', 'RG', 'FN', 'return (' + js + ');'));
+  }
+  function fmtRes(v){
+    if (typeof v==='boolean') return v ? 'TRUE' : 'FALSE';
+    if (typeof v!=='number') return String(v);
+    return (Math.round(v*100)/100).toLocaleString('en-US');
+  }
+  function rawText(o){ var sl = o.td.querySelector('select'); if (sl) return sl.value; return (o.td.dataset.fmtRaw!=null ? o.td.dataset.fmtRaw : o.td.textContent).trim(); }
+  function dataBacked(o){ var d = o.td.dataset; return !!((d.xc && !d.xhead) || d.kfield || (d.capa && d.f) || (d.f && o.td.isContentEditable)); }
+  var FXPEND = [], fxDepth = 0, fxDepthT = null;
+  function fxRun(tbl, g){
+    g.forEach(function(o){ if (o.td.classList.contains('fxcell')){ o.td.classList.remove('fxcell'); o.td.removeAttribute('title'); } });
+    var X = FXS()[tbl.id]; if (!X || !Object.keys(X).length) return;
+    if (tbl.id==='tblA' && !isEdit()){ try { if (Object.keys(plantFilter).some(function(k){ return plantFilter[k]===false; })) return; } catch(e){} }   // đang lọc xưởng → vị trí dòng khác, bỏ qua
+    var pos = {}; g.forEach(function(o){ if (!o.xc) pos[o.r+'|'+o.c] = o; });
+    var cover = function(r, c){ for (var i=0;i<g.length;i++){ var o = g[i]; if (!o.xc && o.r<=r && o.r+o.rs-1>=r && o.c<=c && o.c+o.cs-1>=c) return o; } return null; };
+    var val = {}, keys = Object.keys(X);
+    var cellV = function(r, c, strict){ var k = r+'|'+c; if (k in val) return val[k]; var o = pos[k] || (strict ? null : cover(r, c)); if (!o) return strict ? '' : 0; var t = rawText(o), n = numOf(t); return n!=null ? n : (t==='' || t==='–' ? (strict ? '' : 0) : t); };
+    var V = function(r, c){ var v = cellV(r, c); if (typeof v==='string' && /^#/.test(v)) throw v; return v; };
+    var RG = function(r1, c1, r2, c2){ var a = []; for (var r=r1;r<=r2;r++) for (var c=c1;c<=c2;c++) a.push(cellV(r, c, true)); return a; };
+    for (var pass=0; pass<6; pass++){
+      var changed = false;
+      keys.forEach(function(k){
+        var res; try { res = compileF(X[k])(V, RG, FN); } catch(e){ res = e==='DIV' ? '#DIV/0!' : (typeof e==='string' && /^#/.test(e) ? e : '#NAME?'); }
+        if (typeof res==='number' && !isFinite(res)) res = '#DIV/0!';
+        if (res==null) res = 0;
+        if (val[k]!==res){ val[k] = res; changed = true; }
+      });
+      if (!changed) break;
+    }
+    keys.forEach(function(k){
+      var o = pos[k]; if (!o) return; var td = o.td, res = val[k];
+      td.classList.add('fxcell'); td.title = X[k];
+      if (document.activeElement===td) return;
+      var shown = fmtRes(res);
+      if (dataBacked(o) && isEdit()){
+        var cur = rawText(o), cn = numOf(cur);
+        var same = typeof res==='number' ? (cn!=null && (Math.abs(cn-res)<1e-9 || cn===Math.round(res))) : cur===shown;
+        if (!same && !(typeof res==='string' && /^#/.test(res) && td.dataset.f && !/^(spec|code|group|name|label)$/.test(td.dataset.f))) FXPEND.push([o, typeof res==='number' ? String(Math.round(res*1e6)/1e6) : shown]);
+      }
+      if (td.querySelector('select')) return;
+      delete td.dataset.fmtRaw; if (td.textContent!==shown) td.textContent = shown;
+    });
+  }
+  function fxFlush(){
+    if (!FXPEND.length) return;
+    var list = FXPEND; FXPEND = [];
+    clearTimeout(fxDepthT); fxDepthT = setTimeout(function(){ fxDepth = 0; }, 1500);
+    if (++fxDepth > 4 || !isEdit()) return;
+    setTimeout(function(){ batch(function(){ list.forEach(function(p){ try { if (p[0].td.isConnected) writeCell(p[0], p[1]); } catch(e){} }); }); }, 0);
+  }
+  // dán / điền: ô nguồn có công thức → dán công thức (dời địa chỉ); ngược lại xóa công thức cũ của ô đích
+  function fxJob(j){
+    var tid = SEL.tbl.id; if (j.o.xc) return false;
+    if (j.sp && j.sp.f){ fxSet(tid, j.o.r, j.o.c, shiftF(j.sp.f, j.o.r - j.sp.r, j.o.c - j.sp.c)); return true; }
+    fxSet(tid, j.o.r, j.o.c, null); return false;
+  }
+  function setFormula(o, text){
+    var tid = o.td.closest('table').id, t = String(text||'').trim();
+    if (typeof lockGuard==='function' && lockGuard()) return;
+    if (t.charAt(0)==='=' && t.length>1){
+      var fm = normF(t); try { compileF(fm); } catch(e){ toastF('Công thức chưa đúng: '+fm+' · 수식 오류'); }
+      fxSet(tid, o.r, o.c, fm); try { snapshotThrottled('수식 입력 / Nhập công thức'); } catch(e){}
+      persist('Đã nhập công thức '+addrOf(o)+' '+fm+' · 수식 입력'); render(); return true;
+    }
+    var had = !!fxGet(tid, o.r, o.c); fxSet(tid, o.r, o.c, null);
+    batch(function(){ writeCell(o, t); });
+    if (had) toastF('Đã bỏ công thức ô '+addrOf(o)+' · 수식 삭제');
+    return false;
+  }
+  /* --- gõ công thức trực tiếp trong ô --- */
+  window.addEventListener('focusin', function(e){
+    if (!isEdit()) return; var td = e.target.closest && e.target.closest('td,th'); if (!td || !td.isContentEditable) return;
+    var inf = infoOf(td); if (!inf || inf.me.xc) return; var fm = fxGet(inf.tbl.id, inf.me.r, inf.me.c);
+    if (fm){ delete td.dataset.fmtRaw; td.textContent = fm; }
+    else if (/^(–|-|0)$/.test(td.textContent.trim())) setTimeout(function(){ if (document.activeElement!==td) return; var rg = document.createRange(); rg.selectNodeContents(td); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }, 0);   // ô trống (– / 0): gõ là thay luôn như Excel
+  }, true);
+  window.addEventListener('focusout', function(e){
+    if (!isEdit()) return; var td = e.target.closest && e.target.closest('td,th'); if (!td || !td.isContentEditable) return;
+    var inf = infoOf(td); if (!inf || inf.me.xc) return;
+    var t = td.textContent.trim(), tid = inf.tbl.id, had = fxGet(tid, inf.me.r, inf.me.c);
+    clearRefs();
+    if (t.charAt(0)==='=' && t.length>1){ e.stopPropagation(); setFormula(inf.me, t); return; }
+    if (had){ fxSet(tid, inf.me.r, inf.me.c, null); persist('Đã bỏ công thức · 수식 삭제'); }     // gõ giá trị thường → bỏ công thức, lưu như cũ
+  }, true);
+  /* --- thanh công thức --- */
+  var fxIn = $id('fxIn'), fxName = $id('fxName'), fxOrig = '';
+  function fxShow(){
+    if (!fxIn || document.activeElement===fxIn) return;
+    if (!SEL.a || !SEL.tbl || !isEdit()){ fxIn.value = ''; fxName.value = ''; return; }
+    var g = grid(SEL.tbl), o = g.filter(function(x){ return x.r===SEL.a.r && x.c===SEL.a.c; })[0] || SEL.a;
+    var rc = areaRect({ a:SEL.a, b:SEL.b }), single = SEL.a.r===SEL.b.r && SEL.a.c===SEL.b.c;
+    if (document.activeElement!==fxName) fxName.value = single ? addrOf(o) : (colLetter(rc[1])+(rc[0]+1)+':'+colLetter(rc[3])+(rc[2]+1));
+    var fm = o.xc ? null : fxGet(SEL.tbl.id, o.r, o.c);
+    fxIn.value = fm || rawText(o);
+  }
+  function activeO(){ if (!SEL.a || !SEL.tbl) return null; var g = grid(SEL.tbl); return g.filter(function(x){ return x.r===SEL.a.r && x.c===SEL.a.c; })[0] || null; }
+  function fxCommit(){
+    var o = activeO(); if (!o){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var v = fxIn.value; fxIn.blur(); clearRefs();
+    if (o.xc && v.trim().charAt(0)==='='){ toastF('Cột thêm chưa hỗ trợ công thức · 추가 열은 수식 미지원'); return; }
+    if (!dataBacked(o) && v.trim().charAt(0)!=='='){
+      if (fxGet(SEL.tbl.id, o.r, o.c)){ fxSet(SEL.tbl.id, o.r, o.c, null); persist('Đã bỏ công thức · 수식 삭제'); render(); }
+      else toastF('Ô tự tính — chỉ nhập được công thức (=…) · 자동 계산 칸: 수식만 입력'); return;
+    }
+    setFormula(o, v); fxShow();
+  }
+  if (fxIn){
+    fxIn.addEventListener('focus', function(){ if (fxIn.value!=='=') fxOrig = fxIn.value; });
+    fxIn.addEventListener('keydown', function(e){
+      if (e.key==='Enter'){ e.preventDefault(); fxCommit(); }
+      else if (e.key==='Escape'){ fxIn.value = fxOrig; fxIn.blur(); clearRefs(); }
+      e.stopPropagation();
+    });
+    fxIn.addEventListener('input', function(){ markRefs(fxIn.value, SEL.tbl); INS = null; });
+    $id('fxOk').addEventListener('click', fxCommit);
+    $id('fxNo').addEventListener('click', function(){ fxIn.value = fxOrig; clearRefs(); fxShow(); });
+    fxName.addEventListener('keydown', function(e){
+      e.stopPropagation(); if (e.key!=='Enter') return; e.preventDefault();
+      var m = /^\s*\$?([A-Za-z]{1,3})\$?(\d+)\s*$/.exec(fxName.value); var tbl = SEL.tbl || $id('tblA');
+      if (!m || !tbl){ toastF('Địa chỉ không đúng · 주소 오류'); return; }
+      var r = +m[2]-1, c = colIdx(m[1].toUpperCase()), g = grid(tbl), o = at(g, r, c) || g.filter(function(x){ return !x.xc && x.r<=r && x.r+x.rs-1>=r && x.c<=c && x.c+x.cs-1>=c; })[0];
+      if (!o){ toastF('Không có ô '+fxName.value+' · 셀 없음'); return; }
+      SEL = { tbl:tbl, a:o, b:o, areas:[] }; paintSel(); fxName.blur();
+      o.td.scrollIntoView({ block:'center', inline:'nearest' }); if (o.td.isContentEditable) o.td.focus();
+    });
+  }
+  // gõ "=" khi ô đang chọn là ô tự tính → chuyển sang thanh fx
+  document.addEventListener('keydown', function(e){
+    if (!isEdit() || !SEL.a || e.ctrlKey || e.metaKey || e.altKey || e.key!=='=') return;
+    var t = e.target; if (t!==document.body) return;
+    e.preventDefault(); fxOrig = fxIn.value; fxIn.value = '='; fxIn.focus(); fxIn.setSelectionRange(1, 1); INS = null;
+  });
+  /* --- bấm / kéo vào ô để chèn địa chỉ khi đang gõ công thức --- */
+  var INS = null, refDrag = null;
+  function fxTarget(){
+    var ae = document.activeElement; if (!isEdit() || !ae) return null;
+    if (ae===fxIn && /^\s*=/.test(fxIn.value)) return { el:fxIn, bar:true, tbl:SEL.tbl };
+    if (ae.isContentEditable && ae.matches('td,th')){ var tb = ae.closest('table'); if (tb && TABLES.indexOf(tb.id)>=0 && /^\s*=/.test(ae.textContent)) return { el:ae, bar:false, tbl:tb }; }
+    return null;
+  }
+  function getT(t){ return t.bar ? t.el.value : t.el.textContent; }
+  function caretOf(t){ return t.bar ? t.el.selectionStart : getT(t).length; }
+  function putT(t, v, caret){
+    if (t.bar){ t.el.value = v; t.el.setSelectionRange(caret, caret); }
+    else { t.el.textContent = v; var rg = document.createRange(); rg.selectNodeContents(t.el); rg.collapse(false); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+    markRefs(v, t.tbl);
+  }
+  function insRef(t, ref){
+    var v = getT(t), cur = caretOf(t);
+    if (INS && INS.el===t.el && INS.end===cur){ v = v.slice(0, INS.start) + ref + v.slice(INS.end); INS.end = INS.start + ref.length; }
+    else { v = v.slice(0, cur) + ref + v.slice(cur); INS = { el:t.el, start:cur, end:cur + ref.length }; }
+    putT(t, v, INS.end);
+  }
+  function canRef(t){ var v = getT(t).slice(0, caretOf(t)); return (INS && INS.el===t.el && INS.end===caretOf(t)) || /[=+\-*\/^(,:<>&]\s*$/.test(v); }
+  window.addEventListener('mousedown', function(e){
+    if (e.button!==0) return; var t = fxTarget(); if (!t) return;
+    var td = cellFromEvent(e); if (!td || td===t.el) return;
+    var inf = infoOf(td); if (!inf || inf.tbl!==t.tbl || inf.me.xc || !canRef(t)) return;
+    e.preventDefault(); e.stopPropagation();
+    refDrag = { t:t, a:inf.me }; insRef(t, addrOf(inf.me));
+  }, true);
+  window.addEventListener('mouseover', function(e){
+    if (!refDrag) return; var td = cellFromEvent(e); if (!td) return; var inf = infoOf(td); if (!inf || inf.tbl!==refDrag.t.tbl || inf.me.xc) return;
+    var a = refDrag.a, b = inf.me, ref = a===b || (a.r===b.r && a.c===b.c) ? addrOf(a) : colLetter(Math.min(a.c,b.c))+(Math.min(a.r,b.r)+1)+':'+colLetter(Math.max(a.c+a.cs-1,b.c+b.cs-1))+(Math.max(a.r+a.rs-1,b.r+b.rs-1)+1);
+    insRef(refDrag.t, ref);
+  }, true);
+  window.addEventListener('mouseup', function(e){ if (refDrag){ refDrag = null; e.stopPropagation(); } }, true);
+  document.addEventListener('input', function(e){ var t = e.target; if (t && t.isContentEditable && t.matches && t.matches('td,th') && /^\s*=/.test(t.textContent)){ INS = null; markRefs(t.textContent, t.closest('table')); } });
+  function clearRefs(){ document.querySelectorAll('.fxref').forEach(function(x){ x.classList.remove('fxref'); }); }
+  function markRefs(text, tbl){
+    clearRefs(); if (!tbl || !/^\s*=/.test(text||'')) return;
+    var g = grid(tbl), re = /(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?/g, m;
+    var rc = function(a){ var x = /\$?([A-Z]{1,3})\$?(\d+)/.exec(a); return [ +x[2]-1, colIdx(x[1]) ]; };
+    var up = String(text).toUpperCase().replace(/"[^"]*"/g, '');
+    while ((m = re.exec(up))){ var p = rc(m[1]), q = m[2] ? rc(m[2]) : p, R = [Math.min(p[0],q[0]), Math.min(p[1],q[1]), Math.max(p[0],q[0]), Math.max(p[1],q[1])];
+      g.forEach(function(o){ if (!o.xc && inRect(o, R)) o.td.classList.add('fxref'); }); }
+  }
+  // AutoSum với 1 ô: gợi ý =SUM(các ô số liền phía trên) như Excel
+  function autoSumFx(){
+    if (!SEL.a || (SEL.areas||[]).length) return false;
+    if (SEL.a.r!==SEL.b.r || SEL.a.c!==SEL.b.c) return false;
+    var g = grid(SEL.tbl), o = SEL.a, r = o.r - 1, top = null;
+    while (r>=0){ var x = at(g, r, o.c); if (!x){ r--; continue; } if (numOf(rawText(x))==null && rawText(x)!=='–' && rawText(x)!=='') break; top = x; r--; }
+    if (!top) return false;
+    fxIn.focus(); fxIn.value = '=SUM('+colLetter(o.c)+(top.r+1)+':'+colLetter(o.c)+o.r+')'; fxOrig = ''; markRefs(fxIn.value, SEL.tbl);
+    toastF('Enter để nhập công thức tổng · Enter로 합계 수식 입력'); return true;
+  }
+
+  /* dời mọi thứ gắn theo vị trí dòng khi chèn (n>0) / xóa (n<0) dòng như Excel:
+     định dạng ô, vùng Hòa ô (chèn bên trong thì vùng hòa giãn ra), công thức + địa chỉ trong công thức, nội dung cột thêm */
+  function shiftRows(tbl, ri0, n, selRi){
+    var id = tbl.id, hn = tbl.tHead ? tbl.tHead.rows.length : 0, R0 = hn + ri0, f = F();
+    var D1 = n<0 ? R0 - n - 1 : -1;                                   // dòng lưới cuối bị xóa
+    var mapR = function(r){ if (n>0) return r>=R0 ? r+n : r; if (r>=R0 && r<=D1) return null; return r>D1 ? r+n : r; };
+    // định dạng ô
+    var cells = {};
+    Object.keys(f.cells).forEach(function(k){
+      var p = k.split('|'), at = p[1]==='xc' ? 4 : 2, sec = p[at-1];
+      if (p[0]===id && sec==='tbody'){ var ri = +p[at], nr = mapR(hn+ri); if (nr==null) return; p[at] = nr - hn; cells[p.join('|')] = f.cells[k]; }
+      else cells[k] = f.cells[k];
+    });
+    f.cells = cells;
+    // hòa ô
+    var sel = (selRi||[]).map(function(x){ return hn + x; });
+    f.merges[id] = (f.merges[id]||[]).map(function(m){
+      m = m.slice();
+      if (n>0){
+        var inside = sel.some(function(r){ return r>=m[0] && r<=m[2]; });
+        if (inside && R0<=m[2]+1){ if (R0>m[0]) m[2] += n; else m[2] += n; return m; }   // chèn trong vùng hòa → giãn
+        if (m[0]>=R0){ m[0] += n; m[2] += n; } else if (m[2]>=R0) m[2] += n;
+        return m;
+      }
+      var a = m[0], b = m[2];
+      if (b < R0) return m;
+      if (a > D1){ m[0] += n; m[2] += n; return m; }
+      m[0] = a>=R0 ? R0 : a; m[2] = b>D1 ? b + n : R0 - 1;
+      return (m[2]<m[0] || (m[0]===m[2] && m[1]===m[3])) ? null : m;
+    }).filter(Boolean);
+    // công thức
+    var X = FXS()[id];
+    if (X){
+      var fixRef = function(ref, end){ var x = /(\$?)([A-Z]{1,3})(\$?)(\d+)/.exec(ref), r = +x[4]-1, nr = mapR(r);
+        if (nr==null){ if (end==null) return '#REF!'; nr = end ? R0 - 1 : R0; if (nr<0) return '#REF!'; }
+        return x[1]+x[2]+x[3]+(nr+1); };
+      var adj = function(fm){ return fm.replace(/("[^"]*")|(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?(?![\w(])/g, function(m0, q, a, b){
+        if (q) return q; if (b) return fixRef(a, 0) + ':' + fixRef(b, 1); return fixRef(a); }); };
+      var nx = {};
+      Object.keys(X).forEach(function(k){ var p = k.split('|'), nr = mapR(+p[0]); if (nr==null) return; nx[nr+'|'+p[1]] = adj(X[k]); });
+      FXS()[id] = nx;
+    }
+    // nội dung cột thêm (theo dòng tbody)
+    var xv = XV();
+    Object.keys(xv).forEach(function(k){
+      if (k.indexOf(id+'|')!==0) return; var o = xv[k], nv = {};
+      Object.keys(o).forEach(function(rk){ var p = rk.split('|'); if (p[0]!=='tbody'){ nv[rk] = o[rk]; return; } var nr = mapR(hn + (+p[1])); if (nr==null) return; nv['tbody|'+(nr-hn)] = o[rk]; });
+      xv[k] = nv;
+    });
+  }
   window.fmtApply = applyAll;
   applyAll(); syncRibbon();
 })();
