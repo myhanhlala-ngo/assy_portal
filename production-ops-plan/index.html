@@ -310,6 +310,49 @@ tbody td[data-f]:focus{outline:none; box-shadow:inset 0 0 0 2px var(--p1); backg
   .kpi.edit{background:#fbfcfd; border-color:var(--line)}
 }
 
+
+/* ===== Thanh định dạng kiểu Excel · 서식 리본 ===== */
+#fmtBar{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 10px; padding:6px 8px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 1px 2px rgba(15,30,60,.05); position:sticky; top:0; z-index:30}
+#fmtBar .fg{display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid #e3e8f0; border-radius:8px; background:#fafbfd}
+#fmtBar .fb{min-width:30px; height:30px; padding:0 8px; border:1px solid transparent; border-radius:6px; background:transparent; color:#1b2440; font:inherit; font-size:13px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; line-height:1.05}
+#fmtBar .fb:hover{background:#eef3fb; border-color:#d5dfef}
+#fmtBar .fb.act{background:#fff1c2; border-color:#e8c04a}
+#fmtBar .fb.big{flex-direction:column; height:38px; padding:2px 12px; border:1px solid #d5dbe6; background:#fff}
+#fmtBar .fb.big b{font-size:13px; font-weight:700}
+#fmtBar .fb.big small{font-size:10.5px; color:#6b7690}
+#fbEdit.act{background:#f5b301 !important; border-color:#d99a00 !important}
+#fbEdit.act small{color:#5a4300}
+#fmtBar .fb small{font-size:9.5px; text-align:center}
+#fmtBar .fb sup{font-size:7px}
+#fmtBar .fb .ic{font-size:13px}
+#fmtBar .fb .bar{display:block; width:14px; height:4px; border-radius:1px; margin-left:-16px; margin-top:16px}
+#fmtBar select{height:30px; border:1px solid #d5dbe6; border-radius:6px; background:#fff; font:inherit; font-size:13px; padding:0 6px}
+#fmtBar select#fbFont{width:150px} #fmtBar select#fbSize{width:58px}
+#fmtBar:not(.on) .fg, #fmtBar:not(.on) > .fb:not(#fbEdit){opacity:.45}
+#fmtBar .fmsg{margin-left:auto; font-size:12.5px; color:#0d2c5a; background:#e8eef8; border-radius:6px; padding:4px 10px; opacity:0; transition:opacity .2s}
+#fmtBar .fmsg.on{opacity:1}
+.fmt-pop{position:fixed; z-index:9999; background:#fff; border:1px solid #c9d2e3; border-radius:8px; box-shadow:0 10px 28px rgba(15,30,60,.18); padding:6px; display:grid; gap:2px; min-width:150px}
+.fmt-pop{min-width:0}
+.fmt-pop hr{border:0; border-top:1px solid #e3e8f0; margin:4px 2px}
+.fmt-pop .fm-it{all:unset; cursor:pointer; display:grid; grid-template-columns:22px auto 1fr; align-items:center; gap:8px; padding:7px 10px; border-radius:6px; font-size:13.5px; color:#1b2440; min-width:340px}
+.fmt-pop .fm-it:hover{background:#eef3fb}
+.fmt-pop .fm-it .fm-ic{text-align:center; color:#1b2440; font-weight:700}
+.fmt-pop .fm-it .fm-ko{justify-self:end; font-size:11.5px; color:#6b7690}
+.fmt-pop .fm-it.red .fm-ic,.fmt-pop .fm-it.red .fm-vi{color:#d61f1f}
+.fmt-pop .fm-alrow{display:flex; align-items:center; gap:4px; padding:4px 8px}
+.fmt-pop .fm-al{all:unset; cursor:pointer; min-width:30px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:5px; font-size:14px}
+.fmt-pop .fm-al.wide{margin-left:auto; font-size:12.5px; padding:0 8px}
+.fmt-pop .fm-al:hover{background:#eef3fb}
+th.xcol,td.xcol{background:#fffbea; min-width:70px}
+body.editing td.xcol,body.editing th.xcol{outline:1px dashed #e8c04a; outline-offset:-2px}
+.fmt-pop .fp-row{all:unset; cursor:pointer; padding:6px 10px; border-radius:5px; font-size:13px; white-space:nowrap}
+.fmt-pop .fp-row:hover{background:#eef3fb}
+.fmt-pop .fp-grid{display:grid; grid-template-columns:repeat(10,18px); gap:4px; padding:4px}
+.fmt-pop .fp-grid button{width:18px; height:18px; border:1px solid #c9d2e3; border-radius:3px; cursor:pointer; padding:0}
+.fmt-pop .fp-grid button:hover{outline:2px solid #2f6fd6}
+td.fsel,th.fsel{box-shadow:inset 0 0 0 2px #2f6fd6 !important; background-image:linear-gradient(rgba(47,111,214,.12),rgba(47,111,214,.12)) !important}
+body.editing #tblA td, body.editing #tblB td, body.editing #tblCapa td, body.editing #tblS td, body.editing #tblM td, body.editing #tblHC td{cursor:cell}
+@media print{ #fmtBar,.fmt-pop{display:none !important} td.fsel,th.fsel{box-shadow:none !important; background-image:none !important} }
 /* ===== 표 셀 범위 선택 (복사/붙여넣기) ===== */
 td.rsel{background:#dbeafe !important; box-shadow:inset 0 0 0 1px #3b82f6}
 </style>
@@ -3063,6 +3106,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     Object.keys(STORE.days || {}).forEach(k => { if (isKey(k)) m['day:' + k] = JSON.stringify(STORE.days[k]); });
     m['hcTO'] = JSON.stringify(STORE.hcTO || {});
     m['writer'] = JSON.stringify(STORE.writer || '');
+    if (STORE.fmt) m['fmt'] = JSON.stringify(STORE.fmt);         // định dạng kiểu Excel (chung mọi ngày)
     return m;
   }
   function applyKey(key, val) {
@@ -3070,6 +3114,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       const d = key.slice(4); if (!isKey(d)) return;
       if (val === null || val === undefined) delete STORE.days[d]; else { STORE.days[d] = val; try { migrate(val); } catch (e) { } }
     } else if (key === 'hcTO') STORE.hcTO = val || {};
+    else if (key === 'fmt') { STORE.fmt = val || {}; try { if (window.fmtApply) setTimeout(window.fmtApply, 0); } catch (e) { } }
     else if (key === 'writer') { STORE.writer = val || ''; const w = document.getElementById('inWriter'); if (w && document.activeElement !== w) w.value = STORE.writer; }
   }
   function editingNow() {
@@ -3210,4 +3255,444 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
 
 
 
+<script id="fmt-ribbon">
+/* ===== Thanh định dạng kiểu Excel (Sửa tay) · 서식 리본 =====
+   - Chọn ô: bấm / kéo chuột / Shift+bấm trong các bảng (chỉ khi bật Sửa tay)
+   - Định dạng lưu chung mọi ngày (STORE.fmt), đồng bộ lên máy chủ như dữ liệu
+   - Không đổi cách tính: Hòa ô, Ẩn cột chỉ đổi cách hiển thị */
+(function(){
+  if (window.__FMT_RIBBON__) return; window.__FMT_RIBBON__ = 1;
+  var TABLES = ['tblA','tblCapa','tblB','tblS','tblM','tblHC'];
+  var $id = function(i){ return document.getElementById(i); };
+  function F(){ STORE.fmt = STORE.fmt || {}; var f = STORE.fmt; f.cells = f.cells || {}; f.merges = f.merges || {}; f.hide = f.hide || {}; f.xcols = f.xcols || {}; return f; }
+  /* cột tự thêm: tiêu đề lưu chung (STORE.fmt.xcols), nội dung ô lưu theo từng ngày (DATA._xc) */
+  function XV(){ try { DATA._xc = DATA._xc || {}; return DATA._xc; } catch(e){ return {}; } }
+  function buildXcols(tbl){
+    tbl.querySelectorAll('[data-xc]').forEach(function(x){ x.remove(); });
+    var cols = (F().xcols[tbl.id]||[]); if (!cols.length) return;
+    var g = grid(tbl), byRow = {}; g.forEach(function(o){ (byRow[o.r] = byRow[o.r] || []).push(o); });
+    var rowsAll = [], hn = tbl.tHead ? tbl.tHead.rows.length : 0;
+    ['tHead','tBodies','tFoot'].forEach(function(k){ var secs = k==='tBodies' ? Array.prototype.slice.call(tbl.tBodies) : (tbl[k] ? [tbl[k]] : []); secs.forEach(function(sec){ Array.prototype.forEach.call(sec.rows, function(tr, ri){ rowsAll.push({ tr:tr, sn:sec.tagName.toLowerCase(), ri:ri }); }); }); });
+    var vals = XV();
+    cols.slice().sort(function(a,b){ return a.pos-b.pos || a.id-b.id; }).forEach(function(col, k){
+      var xpos = col.pos - 0.5 + k*0.001;
+      rowsAll.forEach(function(R, r){
+        if (R.sn==='thead' && R.ri>0) return;
+        var cell = document.createElement(R.sn==='thead' ? 'th' : 'td');
+        cell.dataset.xc = col.id; cell.dataset.xpos = xpos; cell.className = 'xcol';
+        if (R.sn==='thead'){ cell.rowSpan = hn || 1; cell.textContent = col.title || ''; cell.dataset.xhead = 1; }
+        else cell.textContent = (vals[tbl.id+'|'+col.id]||{})[R.sn+'|'+R.ri] || '';
+        cell.dataset.xr = R.sn+'|'+R.ri;
+        if (isEdit()) cell.contentEditable = 'true';
+        var before = null, list = (byRow[r]||[]).filter(function(o){ return !o.xc && o.td.parentNode===R.tr; }).sort(function(a,b){ return a.c-b.c; });
+        for (var q=0;q<list.length;q++){ if (list[q].c >= col.pos){ before = list[q].td; break; } }
+        var xs = Array.prototype.filter.call(R.tr.cells, function(x){ return x.dataset.xc && +x.dataset.xpos > xpos; });
+        if (xs.length && (!before || Array.prototype.indexOf.call(R.tr.cells, xs[0]) < Array.prototype.indexOf.call(R.tr.cells, before))) before = xs[0];
+        R.tr.insertBefore(cell, before);
+      });
+    });
+  }
+  document.addEventListener('focusout', function(e){
+    var td = e.target.closest && e.target.closest('[data-xc]'); if (!td) return;
+    var tbl = td.closest('table'), f = F(), col = (f.xcols[tbl.id]||[]).filter(function(c){ return String(c.id)===td.dataset.xc; })[0]; if (!col) return;
+    var t = td.textContent.trim();
+    if (td.dataset.xhead){ if (col.title===t) return; col.title = t; }
+    else { var v = XV(), k = tbl.id+'|'+col.id; v[k] = v[k] || {}; if ((v[k][td.dataset.xr]||'')===t) return; if (t) v[k][td.dataset.xr] = t; else delete v[k][td.dataset.xr]; }
+    try { persist('Đã lưu cột thêm · 추가 열 저장'); } catch(e){}
+  });
+  function isEdit(){ try { return !!editing; } catch(e){ return false; } }
+
+  /* ---------- lưới logic của bảng (tính cả rowspan/colspan) ---------- */
+  function grid(tbl){
+    var out = [], occ = {}, r = 0;
+    ['tHead','tBodies','tFoot'].forEach(function(k){
+      var secs = k==='tBodies' ? Array.prototype.slice.call(tbl.tBodies) : (tbl[k] ? [tbl[k]] : []);
+      secs.forEach(function(sec){
+        var sn = sec.tagName.toLowerCase(), ri = 0;
+        Array.prototype.forEach.call(sec.rows, function(tr){
+          var c = 0;
+          Array.prototype.forEach.call(tr.cells, function(td){
+            if (td.dataset.xc){ out.push({ td:td, r:r, c:+td.dataset.xpos, rs:td.rowSpan||1, cs:1, xc:td.dataset.xc, key: tbl.id+'|xc|'+td.dataset.xc+'|'+sn+'|'+ri }); return; }
+            if (td.dataset.fmtHid) { return; }
+            while (occ[r+','+c]) c++;
+            var rs = +(td.dataset.fmtRs0 || td.rowSpan || 1), cs = +(td.dataset.fmtCs0 || td.colSpan || 1);
+            for (var a=0;a<rs;a++) for (var b=0;b<cs;b++) occ[(r+a)+','+(c+b)] = td;
+            out.push({ td:td, r:r, c:c, rs:rs, cs:cs, key: tbl.id+'|'+sn+'|'+ri+'|'+c });
+            c += cs;
+          });
+          r++; ri++;
+        });
+      });
+    });
+    return out;
+  }
+  function infoOf(td){ var t = td.closest('table'); if (!t || TABLES.indexOf(t.id)<0) return null; var g = grid(t); for (var i=0;i<g.length;i++) if (g[i].td===td) return { tbl:t, g:g, me:g[i] }; return null; }
+
+  /* ---------- áp định dạng đã lưu ---------- */
+  var NF = { won:'₩', vnd:'₫', usd:'$' };
+  function numOf(t){ var s = String(t||'').replace(/[₩₫$,\s%]/g,'').replace(/−/g,'-'); return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null; }
+  function fmtNum(v, st){
+    var dec = st.dec!=null ? st.dec : null, x = v, pct = st.nf==='pct';
+    if (pct) x = v*100;
+    if (dec==null) dec = pct ? 0 : (Math.round(v)===v ? 0 : Math.min(2, (String(v).split('.')[1]||'').length));
+    var s = Math.abs(x).toLocaleString('en-US', { minimumFractionDigits:dec, maximumFractionDigits:dec, useGrouping: st.nf!=='plain' });
+    s = (x<0?'-':'') + (NF[st.nf]||'') + s + (pct?'%':'');
+    return s;
+  }
+  var applying = false;
+  function applyAll(){
+    if (applying) return;
+    var ae = document.activeElement; if (ae && ae.dataset && ae.dataset.xc) return;     // đang gõ trong cột thêm
+    applying = true;
+    try {
+      var f = F();
+      TABLES.forEach(function(id){
+        var tbl = $id(id); if (!tbl) return;
+        // gỡ hòa ô cũ trước khi tính lại
+        tbl.querySelectorAll('[data-fmt-hid]').forEach(function(td){ td.style.display=''; delete td.dataset.fmtHid; });
+        tbl.querySelectorAll('[data-fmt-rs0]').forEach(function(td){ td.rowSpan = +td.dataset.fmtRs0; td.colSpan = +td.dataset.fmtCs0; delete td.dataset.fmtRs0; delete td.dataset.fmtCs0; });
+        buildXcols(tbl);
+        var g = grid(tbl), hide = (f.hide[id]||[]);
+        g.forEach(function(o){
+          var st = f.cells[o.key], td = o.td;
+          td.dataset.fk = o.key;
+          // xóa định dạng cũ do ribbon đặt
+          if (td.dataset.fmtOn){ ['font-family','font-size','font-weight','font-style','text-decoration','background','color','text-align','vertical-align','white-space','border-top','border-bottom','border-left','border-right'].forEach(function(p){ td.style.removeProperty(p); }); delete td.dataset.fmtOn; }
+          if (td.dataset.fmtRaw!=null && document.activeElement!==td){ if (!st || !st.nf && st.dec==null) td.textContent = td.dataset.fmtRaw; delete td.dataset.fmtRaw; }
+          td.style.display = (!o.xc && hide.indexOf(o.c)>=0) ? 'none' : '';
+          if (!st) return;
+          td.dataset.fmtOn = 1;
+          var S = function(p,v){ if (v!=null && v!=='') td.style.setProperty(p, v, 'important'); };
+          S('font-family', st.ff); S('font-size', st.fs ? st.fs+'px' : null);
+          if (st.b!=null) S('font-weight', st.b ? '800' : '400');
+          if (st.i) S('font-style','italic');
+          if (st.u) S('text-decoration','underline');
+          S('background', st.bg); S('color', st.fc);
+          S('text-align', st.ha); S('vertical-align', st.va);
+          if (st.wrap!=null) S('white-space', st.wrap ? 'normal' : 'nowrap');
+          if (st.bd){ var bs = st.bd; ['top','bottom','left','right'].forEach(function(k){ if (bs[k]) S('border-'+k, bs[k]); }); }
+          if ((st.nf || st.dec!=null) && document.activeElement!==td){
+            var raw = td.dataset.fmtRaw!=null ? td.dataset.fmtRaw : td.textContent, v = numOf(raw);
+            if (v!=null){ td.dataset.fmtRaw = raw; var nt = fmtNum(v, st); if (td.textContent!==nt) td.textContent = nt; }
+          }
+        });
+        // hòa ô: ô góc trên trái giãn ra, các ô còn lại ẩn
+        (f.merges[id]||[]).forEach(function(m){
+          var inside = g.filter(function(o){ return !o.xc && o.r>=m[0] && o.c>=m[1] && o.r+o.rs-1<=m[2] && o.c+o.cs-1<=m[3]; });
+          var touch = g.filter(function(o){ return !o.xc && o.r<=m[2] && o.r+o.rs-1>=m[0] && o.c<=m[3] && o.c+o.cs-1>=m[1]; });
+          if (!inside.length || touch.length!==inside.length) return;     // ô gộp sẵn chồng ra ngoài vùng → bỏ qua
+          var tl = inside.filter(function(o){ return o.r===m[0] && o.c===m[1]; })[0]; if (!tl) return;
+          var visCols = 0; for (var c=m[1]; c<=m[3]; c++) if (hide.indexOf(c)<0) visCols++;
+          tl.td.dataset.fmtRs0 = tl.td.rowSpan; tl.td.dataset.fmtCs0 = tl.td.colSpan;
+          tl.td.rowSpan = m[2]-m[0]+1; tl.td.colSpan = Math.max(1, visCols);
+          inside.forEach(function(o){ if (o!==tl){ o.td.style.display='none'; o.td.dataset.fmtHid = 1; } });
+        });
+      });
+      paintSel();
+    } finally { try { if (typeof mo!=='undefined') mo.takeRecords(); } catch(e){} applying = false; }
+  }
+  var tmr = null;
+  function later(){ clearTimeout(tmr); tmr = setTimeout(applyAll, 30); }
+  var mo = new MutationObserver(function(){ if (!applying) later(); });
+  TABLES.forEach(function(id){ var t = $id(id); if (t) mo.observe(t, { childList:true, subtree:true }); });
+  // ô có định dạng số: khi bấm vào để sửa thì hiện số gốc
+  document.addEventListener('focusin', function(e){ var td = e.target.closest && e.target.closest('td[data-fmt-raw]'); if (td){ td.textContent = td.dataset.fmtRaw; delete td.dataset.fmtRaw; } });
+  document.addEventListener('focusout', function(e){ if (e.target.closest && e.target.closest('td[data-fk]')) setTimeout(applyAll, 60); });
+
+  /* ---------- chọn ô ---------- */
+  var SEL = { tbl:null, a:null, b:null }, drag = false;
+  function selCells(){
+    if (!SEL.tbl || !SEL.a || !SEL.tbl.isConnected) return [];
+    var g = grid(SEL.tbl), r1 = Math.min(SEL.a.r, SEL.b.r), r2 = Math.max(SEL.a.r+SEL.a.rs-1, SEL.b.r+SEL.b.rs-1), c1 = Math.min(SEL.a.c, SEL.b.c), c2 = Math.max(SEL.a.c+SEL.a.cs-1, SEL.b.c+SEL.b.cs-1);
+    return g.filter(function(o){ return o.r<=r2 && o.r+o.rs-1>=r1 && o.c<=c2 && o.c+o.cs-1>=c1; });
+  }
+  function selRect(){ var cs = selCells(); if (!cs.length) return null; var r1=1e9,c1=1e9,r2=-1,c2=-1; cs.forEach(function(o){ r1=Math.min(r1,o.r); c1=Math.min(c1,o.c); r2=Math.max(r2,o.r+o.rs-1); c2=Math.max(c2,o.c+o.cs-1); }); return [r1,c1,r2,c2]; }
+  function paintSel(){
+    document.querySelectorAll('.fsel').forEach(function(td){ td.classList.remove('fsel'); });
+    if (!isEdit()) return;
+    selCells().forEach(function(o){ o.td.classList.add('fsel'); });
+    syncRibbon();
+  }
+  function cellFromEvent(e){ var td = e.target.closest && e.target.closest('td,th'); if (!td) return null; var t = td.closest('table'); return t && TABLES.indexOf(t.id)>=0 ? td : null; }
+  document.addEventListener('mousedown', function(e){
+    if (!isEdit() || e.button!==0) return;
+    if (e.target.closest('#fmtBar,.fmt-pop')) return;
+    var td = cellFromEvent(e); if (!td){ return; }
+    if (e.target.closest('button,select,input')) return;
+    var inf = infoOf(td); if (!inf) return;
+    if (e.shiftKey && SEL.tbl===inf.tbl && SEL.a){ SEL.b = inf.me; e.preventDefault(); }
+    else { SEL = { tbl:inf.tbl, a:inf.me, b:inf.me }; drag = true; }
+    paintSel();
+  }, true);
+  document.addEventListener('mouseover', function(e){
+    if (!drag) return; var td = cellFromEvent(e); if (!td || td.closest('table')!==SEL.tbl) return;
+    var inf = infoOf(td); if (inf && inf.me.td!==SEL.b.td){ SEL.b = inf.me; paintSel(); window.getSelection().removeAllRanges(); }
+  });
+  var xFocus = null;
+  document.addEventListener('mousedown', function(e){ var x = isEdit() && e.target.closest && e.target.closest('[data-xc]'); xFocus = x ? { t:x.closest('table').id, c:x.dataset.xc, r:x.dataset.xr||'' } : null; }, true);
+  document.addEventListener('mouseup', function(){ drag = false;
+    // ô cột thêm: bảng có thể vừa vẽ lại khi ô trước mất focus → tìm lại ô và đặt con trỏ vào
+    if (xFocus){ var q = xFocus; xFocus = null; setTimeout(function(){
+      var el = document.querySelector('#'+q.t+' [data-xc="'+q.c+'"][data-xr="'+q.r+'"]');
+      if (el && document.activeElement!==el){ el.focus(); var rg = document.createRange(); rg.selectNodeContents(el); rg.collapse(false); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); } }, 80); } });
+
+  /* ---------- ghi định dạng ---------- */
+  function save1(msg){ try { persist(msg || '서식 변경 / Đã đổi định dạng'); } catch(e){} applyAll(); }
+  function each(fn){ var cs = selCells(); if (!cs.length){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return false; } var f = F(); cs.forEach(function(o){ var st = f.cells[o.key] = f.cells[o.key] || {}; fn(st, o); if (!Object.keys(st).length) delete f.cells[o.key]; }); save1(); return true; }
+  function first(){ var cs = selCells(); return cs.length ? (F().cells[cs[0].key] || {}) : {}; }
+  function toastF(t){ var el = $id('status'); if (el) el.textContent = t; var b = $id('fmtMsg'); if (b){ b.textContent = t; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(function(){ b.classList.remove('on'); }, 2600); } }
+
+  var COLORS = ['#000000','#3f3f3f','#7f7f7f','#bfbfbf','#ffffff','#0d2c5a','#1f4e9c','#2f6fd6','#c9d9f2','#e8eef8',
+                '#c00000','#e0352b','#f26b1d','#ffc000','#fff2cc','#0f7b3a','#16a34a','#86c06a','#e2f0d9','#7030a0'];
+  function pop(btn, html, onPick){
+    closePop(); var d = document.createElement('div'); d.className = 'fmt-pop'; d.innerHTML = html; document.body.appendChild(d);
+    var r = btn.getBoundingClientRect(); d.style.left = Math.min(r.left, innerWidth - d.offsetWidth - 8) + 'px'; d.style.top = (r.bottom + 4) + 'px';
+    d.addEventListener('mousedown', function(e){ e.preventDefault(); var x = e.target.closest('[data-v]'); if (!x) return; closePop(); onPick(x.dataset.v); });
+    POP = d;
+  }
+  var POP = null; function closePop(){ if (POP){ POP.remove(); POP = null; } }
+  document.addEventListener('mousedown', function(e){ if (POP && !e.target.closest('.fmt-pop') && !e.target.closest('.fmt-dd')) closePop(); }, true);
+  function palette(){ return '<div class="fp-grid">'+COLORS.map(function(c){ return '<button data-v="'+c+'" style="background:'+c+'" title="'+c+'"></button>'; }).join('')+'</div><button class="fp-row" data-v="">✕ Không màu · 없음</button>'; }
+  function menu(items){ return items.map(function(it){ return '<button class="fp-row" data-v="'+it[0]+'">'+it[1]+'</button>'; }).join(''); }
+
+  /* ---------- thanh công cụ ---------- */
+  var old = $id('fmtBar'); if (old) old.remove();
+  var bar = document.createElement('div'); bar.id = 'fmtBar';
+  var FONTS = ['Malgun Gothic','Pretendard','Noto Sans KR','Arial','Calibri','Segoe UI','Tahoma','Times New Roman'];
+  bar.innerHTML =
+    '<button class="fb big" data-a="edit" id="fbEdit"><b>✎ Sửa tay</b><small>수기 수정</small></button>'+
+    '<span class="fg"><button class="fb big fmt-dd" data-a="rows"><b>▦ Thêm/Xóa dòng · cột ▾</b><small>행·열 삽입/삭제</small></button>'+
+    '<button class="fb big" data-a="merge"><b>⊞ Hòa ô / Bỏ hòa</b><small>셀 병합/분할</small></button></span>'+
+    '<span class="fg"><select id="fbFont" title="Font">'+FONTS.map(function(f){ return '<option>'+f+'</option>'; }).join('')+'</select>'+
+    '<select id="fbSize" title="Cỡ chữ">'+[8,9,10,11,12,13,14,16,18,20,24].map(function(s){ return '<option'+(s===10?' selected':'')+'>'+s+'</option>'; }).join('')+'</select>'+
+    '<button class="fb" data-a="grow" title="Tăng cỡ chữ">A<sup>▲</sup></button><button class="fb" data-a="shrink" title="Giảm cỡ chữ">A<sup>▼</sup></button></span>'+
+    '<span class="fg"><button class="fb tg" data-a="b" title="Đậm (Ctrl+B)"><b>B</b></button><button class="fb tg" data-a="i" title="Nghiêng (Ctrl+I)"><i>I</i></button><button class="fb tg" data-a="u" title="Gạch chân (Ctrl+U)"><u>U</u></button>'+
+    '<button class="fb fmt-dd" data-a="border" title="Viền">▦▾</button></span>'+
+    '<span class="fg"><button class="fb fmt-dd" data-a="bg" title="Màu nền"><span class="ic">🖌</span><span class="bar" id="fbBgBar" style="background:#ffe600"></span>▾</button>'+
+    '<button class="fb fmt-dd" data-a="fc" title="Màu chữ"><span class="ic" style="font-weight:800">A</span><span class="bar" id="fbFcBar" style="background:#e0352b"></span>▾</button></span>'+
+    '<span class="fg"><button class="fb tg" data-a="ha:left" title="Căn trái">⫷</button><button class="fb tg" data-a="ha:center" title="Căn giữa">☰</button><button class="fb tg" data-a="ha:right" title="Căn phải">⫸</button></span>'+
+    '<span class="fg"><button class="fb tg" data-a="va:top" title="Căn trên">⤒</button><button class="fb tg" data-a="va:middle" title="Căn giữa dọc">⇕</button><button class="fb tg" data-a="va:bottom" title="Căn dưới">⤓</button>'+
+    '<button class="fb tg" data-a="wrap" title="Xuống dòng trong ô">↵ Wrap Text</button></span>'+
+    '<span class="fg"><button class="fb fmt-dd" data-a="cur" title="Định dạng tiền">₩▾</button><button class="fb" data-a="pct" title="Phần trăm">%</button><button class="fb" data-a="comma" title="Dấu phân cách hàng nghìn">,</button>'+
+    '<button class="fb" data-a="decUp" title="Thêm số lẻ"><small>←.0<br>.00</small></button><button class="fb" data-a="decDn" title="Bớt số lẻ"><small>.00<br>→.0</small></button></span>'+
+    '<span class="fg"><button class="fb" data-a="sum:sum"><b>Σ AutoSum</b></button><button class="fb fmt-dd" data-a="sumdd">▾</button></span>'+
+    '<button class="fb" data-a="clear" title="Xóa định dạng ô đã chọn">⌫ Xóa định dạng</button>'+
+    '<span class="fmsg" id="fmtMsg"></span>';
+  var tabs = document.querySelector('.tabs'); if (tabs) tabs.parentNode.insertBefore(bar, tabs.nextSibling); else document.body.insertBefore(bar, document.body.firstChild);
+
+  function syncRibbon(){
+    var on = isEdit(), be = $id('btnEdit');
+    bar.classList.toggle('on', on); $id('fbEdit').classList.toggle('act', on);
+    $id('fbEdit').disabled = !!(be && be.disabled && !on);
+    var st = first(), cs = selCells();
+    bar.querySelectorAll('.tg').forEach(function(b){ var a = b.dataset.a, k = a.split(':'); var v = k.length>1 ? st[k[0]]===k[1] : !!st[a]; b.classList.toggle('act', on && cs.length>0 && v); });
+    if (cs.length){ var td = cs[0].td, cst = getComputedStyle(td); $id('fbFont').value = st.ff || 'Malgun Gothic'; var fs = st.fs || Math.round(parseFloat(cst.fontSize)); if (![].some.call($id('fbSize').options, function(o){ return +o.value===fs; })) $id('fbSize').insertAdjacentHTML('beforeend','<option>'+fs+'</option>'); $id('fbSize').value = fs; }
+  }
+
+  function setAll(k, v){ return each(function(st){ if (v==null || v==='') delete st[k]; else st[k] = v; }); }
+  function toggle(k){ var on = !first()[k]; return each(function(st){ if (on) st[k] = 1; else delete st[k]; }); }
+  function border(kind){
+    var rc = selRect(); if (!rc){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var thin = '1px solid #3a4456', thick = '2px solid #172033';
+    each(function(st, o){
+      var bd = st.bd || {}, top = o.r===rc[0], bot = o.r+o.rs-1===rc[2], lef = o.c===rc[1], rig = o.c+o.cs-1===rc[3];
+      if (kind==='none'){ delete st.bd; return; }
+      if (kind==='all'){ bd = { top:thin, bottom:thin, left:thin, right:thin }; }
+      if (kind==='outline'){ if (top) bd.top = thin; if (bot) bd.bottom = thin; if (lef) bd.left = thin; if (rig) bd.right = thin; }
+      if (kind==='thickout'){ if (top) bd.top = thick; if (bot) bd.bottom = thick; if (lef) bd.left = thick; if (rig) bd.right = thick; }
+      if (kind==='bottom'){ if (bot) bd.bottom = thin; }
+      if (kind==='thickbottom'){ if (bot) bd.bottom = thick; }
+      if (kind==='top'){ if (top) bd.top = thin; }
+      st.bd = bd;
+    });
+  }
+  function aggregate(kind){
+    var cs = selCells(), nums = [];
+    cs.forEach(function(o){ var v = numOf(o.td.dataset.fmtRaw!=null ? o.td.dataset.fmtRaw : o.td.textContent); if (v!=null) nums.push(v); });
+    if (!nums.length){ toastF('Vùng chọn không có số · 숫자가 없습니다'); return; }
+    var s = nums.reduce(function(a,b){ return a+b; },0), res = { sum:s, avg:s/nums.length, count:nums.length, max:Math.max.apply(null,nums), min:Math.min.apply(null,nums) }[kind];
+    var lab = { sum:'Σ Tổng · 합계', avg:'Trung bình · 평균', count:'Số ô · 개수', max:'Lớn nhất · 최대', min:'Nhỏ nhất · 최소' }[kind];
+    var txt = (Math.round(res*100)/100).toLocaleString('en-US');
+    try { var pr = navigator.clipboard.writeText(String(Math.round(res*100)/100)); if (pr && pr.catch) pr.catch(function(){}); } catch(e){}
+    toastF(lab+' = '+txt+'  ('+nums.length+' ô · 셀) — đã copy');
+  }
+  function rowsAct(v){
+    var cs = selCells(), tbl = SEL.tbl;
+    if (v==='addRow'){
+      var id = tbl ? tbl.id : ''; var btn = id==='tblB' ? $id('addB') : (id==='tblCapa' ? $id('addCapa') : $id('addA'));
+      if (btn){ btn.click(); toastF('Đã thêm dòng · 행 추가'); } return; }
+    if (v==='delRow'){
+      var dels = []; cs.forEach(function(o){ var tr = o.td.parentNode, b = tr.querySelector('.delbtn'); if (b && dels.indexOf(b)<0) dels.push(b); });
+      if (!dels.length){ toastF('Dòng đã chọn không xóa được · 삭제 가능한 행이 아닙니다'); return; }
+      if (!confirm('Xóa '+dels.length+' dòng đã chọn? · 선택한 '+dels.length+'행 삭제?')) return;
+      dels.sort(function(a,b){ return (+b.dataset.i) - (+a.dataset.i); });
+      var oc = window.confirm; window.confirm = function(){ return true; };
+      try { dels.forEach(function(b){ var bb = document.querySelector('.delbtn[data-del="'+b.dataset.del+'"][data-i="'+b.dataset.i+'"]'); if (bb) bb.click(); }); } finally { window.confirm = oc; }
+      SEL = { tbl:null, a:null, b:null }; return; }
+    if (!tbl){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var f = F(), h = f.hide[tbl.id] = f.hide[tbl.id] || [], rc = selRect();
+    if (v==='hideCol'){ for (var c=rc[1]; c<=rc[3]; c++) if (h.indexOf(c)<0) h.push(c); save1(); toastF('Đã ẩn cột · 열 숨김'); }
+    if (v==='showCol'){ delete f.hide[tbl.id]; save1(); toastF('Đã hiện lại tất cả cột · 모든 열 표시'); }
+  }
+  function colLetter(n){ var s=''; n=n+1; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+  function selInfo(){
+    var cs = selCells(), rc = selRect(); if (!rc) return null;
+    var body = cs.filter(function(o){ return o.td.parentNode.parentNode.tagName==='TBODY'; });
+    var rows = {}; body.forEach(function(o){ rows[o.td.parentNode.sectionRowIndex] = o.td.parentNode; });
+    var ri = Object.keys(rows).map(Number).sort(function(a,b){ return a-b; });
+    var cols = {}; cs.forEach(function(o){ if (o.xc) cols['x'+o.xc] = 1; else for (var c=o.c;c<o.c+o.cs;c++) cols[c]=1; });
+    var nc = Object.keys(cols).length;
+    var lets = Object.keys(cols).filter(function(k){ return k[0]!=='x'; }).map(Number).sort(function(a,b){ return a-b; }).map(colLetter);
+    return { cs:cs, rc:rc, rows:ri.map(function(i){ return rows[i]; }), ri:ri, nr:Math.max(1,ri.length), nc:Math.max(1,nc), lets:lets, xcs:cs.filter(function(o){ return o.xc; }) };
+  }
+  function openRowsMenu(btn){
+    var I = selInfo(); if (!I){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var rr = I.ri.length ? (I.ri[0]+1)+(I.ri.length>1?'–'+(I.ri[I.ri.length-1]+1):'') : '–';
+    var cl = I.xcs.length ? 'cột thêm' : (I.lets.length>2 ? I.lets[0]+'–'+I.lets[I.lets.length-1] : I.lets.join(','));
+    var it = function(v,ic,vi,ko,cls){ return '<button class="fm-it'+(cls?' '+cls:'')+'" data-v="'+v+'"><span class="fm-ic">'+ic+'</span><span class="fm-vi">'+vi+'</span><span class="fm-ko">'+ko+'</span></button>'; };
+    var al = function(v,ic,t){ return '<button class="fm-al" data-v="'+v+'" title="'+t+'">'+ic+'</button>'; };
+    pop(btn,
+      it('rowUp','⬆','Chèn dòng phía trên ('+I.nr+')','위에 행 삽입')+
+      it('rowDn','⬇','Chèn dòng phía dưới ('+I.nr+')','아래에 행 삽입')+
+      it('rowDel','✕','Xóa dòng ('+rr+')','행 삭제','red')+'<hr>'+
+      it('colL','⬅','Chèn cột bên trái ('+I.nc+')','왼쪽에 열 삽입')+
+      it('colR','➡','Chèn cột bên phải ('+I.nc+')','오른쪽에 열 삽입')+
+      it('colDel','✕','Xóa cột ('+cl+')','열 삭제','red')+
+      it('colShow','⇔','Hiện lại cột đã ẩn','숨긴 열 표시')+'<hr>'+
+      it('mergeC','⊞','Hòa ô & căn giữa','병합하고 가운데 맞춤')+
+      it('unmerge','⊟','Bỏ hòa ô','셀 분할')+
+      '<div class="fm-alrow">'+al('ha:left','⫷','Căn trái')+al('ha:center','☰','Căn giữa')+al('ha:right','⫸','Căn phải')+al('va:top','⤒','Căn trên')+al('va:middle','⇕','Căn giữa dọc')+al('va:bottom','⤓','Căn dưới')+'<button class="fm-al wide" data-v="wrap">↵ Wrap Text</button></div><hr>'+
+      it('copy','⧉','Sao chép','복사')+
+      it('cut','✂','Cắt','잘라내기')+
+      it('clear','⌫','Xóa nội dung','내용 지우기'),
+      function(v){ menuAct(v, I); });
+  }
+  function noRender(fn){ var r0 = window.render, s0 = window.save; window.render = function(){}; try { fn(); } finally { window.render = r0; } try { save(); } catch(e){} r0(); }
+  function blankRole(){ return { label:'신규 직책 / Vị trí mới', day:0, night:0, hasNight:true, g:'' }; }
+  function insertRows(I, below){
+    var tbl = SEL.tbl, id = tbl.id, n = I.nr;
+    if (id!=='tblA' && id!=='tblB' && id!=='tblCapa'){ toastF('Bảng này tự tính — không chèn dòng được · 자동 계산 표'); return; }
+    if (typeof lockGuard==='function' && lockGuard()) return;
+    var idx = function(tr){ var b = tr && tr.querySelector('[data-i]'); return b ? +b.dataset.i : null; };
+    var is = I.rows.map(idx).filter(function(x){ return x!=null; });
+    noRender(function(){
+      for (var k=0;k<n;k++){
+        if (id==='tblB'){ DATA.roles.push(blankRole()); }
+        else { var r0 = window.render; addNewModelItem(); }
+      }
+      if (id!=='tblCapa' && is.length){
+        var arr = id==='tblB' ? DATA.roles : DATA.items, at = below ? Math.max.apply(null,is)+1 : Math.min.apply(null,is);
+        var add = arr.splice(arr.length-n, n); Array.prototype.splice.apply(arr, [at,0].concat(add));
+      }
+    });
+    toastF('Đã chèn '+n+' dòng · '+n+'행 삽입');
+  }
+  function insertCols(I, right){
+    var tbl = SEL.tbl, f = F(), L = f.xcols[tbl.id] = f.xcols[tbl.id] || [], rc = I.rc;
+    var pos = right ? Math.floor(rc[3])+1 : Math.ceil(rc[1]);
+    for (var k=0;k<I.nc;k++) L.push({ id: Date.now()%1e9 + k, pos: pos, title: 'Cột mới · 새 열' });
+    save1(); toastF('Đã chèn '+I.nc+' cột — bấm vào ô để nhập · '+I.nc+'열 삽입 (바로 입력)');
+  }
+  function delCols(I){
+    var tbl = SEL.tbl, f = F();
+    if (I.xcs.length){
+      var ids = {}; I.xcs.forEach(function(o){ ids[o.xc] = 1; });
+      if (!confirm('Xóa '+Object.keys(ids).length+' cột đã thêm và nội dung? · 추가한 열 삭제?')) return;
+      f.xcols[tbl.id] = (f.xcols[tbl.id]||[]).filter(function(c){ return !ids[c.id]; });
+      Object.keys(ids).forEach(function(k){ try { delete DATA._xc[tbl.id+'|'+k]; } catch(e){} });
+      save1(); toastF('Đã xóa cột · 열 삭제'); return;
+    }
+    var h = f.hide[tbl.id] = f.hide[tbl.id] || [];
+    for (var c=Math.ceil(I.rc[1]); c<=Math.floor(I.rc[3]); c++) if (h.indexOf(c)<0) h.push(c);
+    save1(); toastF('Cột tự tính không xóa được — đã ẩn cột '+I.lets.join(',')+' (Hiện lại cột đã ẩn để bỏ) · 자동 열은 숨김 처리');
+  }
+  function cellText(o){ return (o.td.dataset.fmtRaw!=null ? o.td.dataset.fmtRaw : o.td.innerText).replace(/[\t\n]+/g,' ').trim(); }
+  function copySel(I){
+    var rows = {}; I.cs.forEach(function(o){ if (o.td.style.display==='none') return; (rows[o.r] = rows[o.r] || []).push(o); });
+    var txt = Object.keys(rows).map(Number).sort(function(a,b){ return a-b; }).map(function(r){ return rows[r].sort(function(a,b){ return a.c-b.c; }).map(cellText).join('\t'); }).join('\n');
+    var done = function(){ toastF('Đã sao chép '+I.cs.length+' ô · 복사됨'); };
+    try { navigator.clipboard.writeText(txt).then(done, function(){ fallback(); }); } catch(e){ fallback(); }
+    function fallback(){ var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(e){} ta.remove(); done(); }
+  }
+  function clearSel(I){
+    if (typeof lockGuard==='function' && lockGuard()) return;
+    var n = 0, xv = XV();
+    noRender(function(){
+      I.cs.forEach(function(o){
+        var td = o.td, d = td.dataset;
+        var fake = { dataset: d, textContent: '', closest: function(sel){ return td.closest(sel); } };
+        try {
+          if (d.xc && !d.xhead){ var k = SEL.tbl.id+'|'+d.xc; if (xv[k]) delete xv[k][d.xr]; n++; }
+          else if (d.f && td.closest('#bodyA,#bodyB') && d.f!=='__rename'){ if (/^(group|name|spec|code|label|plant)$/.test(d.f)) return; commit(fake); n++; }
+          else if (d.capa && d.f && d.f!=='__rename'){ commitCapa(fake); n++; }
+          else if (d.kfield){ commitFoot(fake); n++; }
+        } catch(e){ console.warn(e); }
+      });
+    });
+    toastF(n ? 'Đã xóa nội dung '+n+' ô (số → 0) · '+n+'칸 내용 삭제' : 'Ô đã chọn là ô tự tính — không xóa được · 자동 계산 칸');
+  }
+  function menuAct(v, I){
+    if (v==='rowUp') return insertRows(I, false);
+    if (v==='rowDn') return insertRows(I, true);
+    if (v==='rowDel') return rowsAct('delRow');
+    if (v==='colL') return insertCols(I, false);
+    if (v==='colR') return insertCols(I, true);
+    if (v==='colDel') return delCols(I);
+    if (v==='colShow') return rowsAct('showCol');
+    if (v==='mergeC'){ var f = F(), id = SEL.tbl.id, L = f.merges[id] = f.merges[id] || [], rc = I.rc.map(function(x,i){ return i%2 ? (i===1?Math.ceil(x):Math.floor(x)) : x; });
+      if (rc[0]===rc[2] && rc[1]===rc[3]){ toastF('Chọn từ 2 ô trở lên · 2칸 이상 선택'); return; }
+      f.merges[id] = L.filter(function(m){ return !(m[0]<=rc[2] && m[2]>=rc[0] && m[1]<=rc[3] && m[3]>=rc[1]); }); f.merges[id].push(rc);
+      return each(function(st){ st.ha = 'center'; st.va = 'middle'; }) && toastF('Đã hòa ô & căn giữa · 병합하고 가운데 맞춤'); }
+    if (v==='unmerge'){ var f2 = F(), id2 = SEL.tbl.id, rc2 = I.rc; f2.merges[id2] = (f2.merges[id2]||[]).filter(function(m){ return !(m[0]<=rc2[2] && m[2]>=rc2[0] && m[1]<=rc2[3] && m[3]>=rc2[1]); }); save1(); return toastF('Đã bỏ hòa ô · 셀 분할'); }
+    if (v.indexOf('ha:')===0 || v.indexOf('va:')===0){ var k = v.split(':'); return setAll(k[0], k[1]); }
+    if (v==='wrap') return toggle('wrap');
+    if (v==='copy') return copySel(I);
+    if (v==='cut'){ copySel(I); return clearSel(I); }
+    if (v==='clear') return clearSel(I);
+  }
+  function merge(){
+    var rc = selRect(); if (!rc){ toastF('Chọn ô trước · 셀을 먼저 선택하세요'); return; }
+    var f = F(), id = SEL.tbl.id, L = f.merges[id] = f.merges[id] || [];
+    var hit = L.filter(function(m){ return m[0]<=rc[2] && m[2]>=rc[0] && m[1]<=rc[3] && m[3]>=rc[1]; });
+    if (hit.length){ f.merges[id] = L.filter(function(m){ return hit.indexOf(m)<0; }); save1(); toastF('Đã bỏ hòa ô · 병합 해제'); return; }
+    if (rc[0]===rc[2] && rc[1]===rc[3]){ toastF('Chọn từ 2 ô trở lên để hòa · 2칸 이상 선택'); return; }
+    L.push(rc); save1(); toastF('Đã hòa ô · 셀 병합');
+  }
+
+  bar.addEventListener('mousedown', function(e){ if (e.target.closest('button')) e.preventDefault(); });
+  bar.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-a]'); if (!b) return; var a = b.dataset.a;
+    if (a==='edit'){ var be = $id('btnEdit'); if (be && !be.disabled) be.click(); else toastF('Tháng đang khóa hoặc chưa có quyền sửa · 마감/권한 없음'); setTimeout(syncRibbon, 50); return; }
+    if (!isEdit()){ toastF('Bấm "✎ Sửa tay" trước · 먼저 수기 수정을 켜세요'); return; }
+    if (a==='rows') return openRowsMenu(b);
+    if (a==='merge') return merge();
+    if (a==='grow'||a==='shrink'){ return each(function(st, o){ var cur = st.fs || Math.round(parseFloat(getComputedStyle(o.td).fontSize)); st.fs = Math.max(7, Math.min(40, cur + (a==='grow'?1:-1))); }); }
+    if (a==='b'||a==='i'||a==='u'||a==='wrap') return toggle(a);
+    if (a==='border') return pop(b, menu([['all','▦ Tất cả viền · 모든 테두리'],['outline','□ Viền ngoài · 바깥 테두리'],['thickout','▣ Viền ngoài đậm · 굵은 바깥 테두리'],['bottom','▁ Viền dưới · 아래 테두리'],['thickbottom','▂ Viền dưới đậm · 굵은 아래 테두리'],['top','▔ Viền trên · 위 테두리'],['none','✕ Không viền · 테두리 없음']]), border);
+    if (a==='bg') return pop(b, palette(), function(v){ if (v) $id('fbBgBar').style.background = v; setAll('bg', v); });
+    if (a==='fc') return pop(b, palette(), function(v){ if (v) $id('fbFcBar').style.background = v; setAll('fc', v); });
+    if (a.indexOf('ha:')===0 || a.indexOf('va:')===0){ var k = a.split(':'), cur = first()[k[0]]===k[1]; return setAll(k[0], cur ? null : k[1]); }
+    if (a==='cur') return pop(b, menu([['won','₩ Won (KRW)'],['vnd','₫ Đồng (VND)'],['usd','$ Dollar (USD)'],['comma','1,234 Số thường · 일반 숫자'],['none','✕ Bỏ định dạng số · 서식 없음']]), function(v){ if (v==='none') each(function(st){ delete st.nf; delete st.dec; }); else setAll('nf', v); });
+    if (a==='pct') return setAll('nf', first().nf==='pct' ? null : 'pct');
+    if (a==='comma') return setAll('nf', 'comma');
+    if (a==='decUp'||a==='decDn'){ return each(function(st, o){ var raw = o.td.dataset.fmtRaw!=null ? o.td.dataset.fmtRaw : o.td.textContent, cur = st.dec!=null ? st.dec : ((String(numOf(raw)||'').split('.')[1]||'').length); st.dec = Math.max(0, Math.min(6, cur + (a==='decUp'?1:-1))); if (!st.nf) st.nf = 'comma'; }); }
+    if (a.indexOf('sum:')===0) return aggregate(a.slice(4));
+    if (a==='sumdd') return pop(b, menu([['sum','Σ Tổng · 합계 (Sum)'],['avg','x̄ Trung bình · 평균 (Average)'],['count','# Đếm số ô · 개수 (Count)'],['max','▲ Lớn nhất · 최대 (Max)'],['min','▼ Nhỏ nhất · 최소 (Min)']]), aggregate);
+    if (a==='clear') return each(function(st){ Object.keys(st).forEach(function(k){ delete st[k]; }); });
+  });
+  $id('fbFont').addEventListener('change', function(e){ if (isEdit()) setAll('ff', e.target.value); });
+  $id('fbSize').addEventListener('change', function(e){ if (isEdit()) setAll('fs', +e.target.value); });
+  document.addEventListener('keydown', function(e){
+    if (!isEdit() || !(e.ctrlKey||e.metaKey) || !selCells().length) return;
+    var k = e.key.toLowerCase(); if (['b','i','u'].indexOf(k)<0) return;
+    if (document.activeElement && document.activeElement.isContentEditable && selCells().length<2) return;   // đang gõ trong 1 ô → để trình duyệt xử lý
+    e.preventDefault(); toggle(k);
+  });
+  // bật/tắt Sửa tay → cập nhật thanh
+  var be = $id('btnEdit'); if (be) new MutationObserver(syncRibbon).observe(be, { attributes:true, attributeFilter:['aria-pressed','disabled','class'] });
+  window.fmtApply = applyAll;
+  applyAll(); syncRibbon();
+})();
+
+</script>
 </body></html>
