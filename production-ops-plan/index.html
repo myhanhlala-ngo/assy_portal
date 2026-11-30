@@ -153,7 +153,12 @@ h1{font-size:21px; margin:9px 0 3px; letter-spacing:-.4px}
 .kpi.alarm2 .v{color:#c2410c}
 
 /* ===== 본문 2단 ===== */
-.cols{display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:18px; align-items:start}
+.cols{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:start}
+/* bảng B (Nhu cầu NL theo vị trí): rộng vừa đủ nội dung, phần còn lại dành cho bảng kế hoạch A */
+#tblB{width:auto}
+#tblB thead th:nth-child(2){min-width:0 !important}
+#tblB tbody td:nth-child(2){white-space:nowrap; padding-right:10px}
+#tblB tfoot td:first-child{white-space:nowrap}
 .cols>section{min-width:0}   /* bảng A rộng tự cuộn ngang trong cột của nó, bảng B không bị đẩy ra ngoài khung */
 .sec-h{display:flex; align-items:baseline; gap:8px; margin-bottom:7px}
 .sec-h h2{font-size:13.5px; margin:0}
@@ -3101,20 +3106,24 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
   };
 
   /* --- dữ liệu đồng bộ: mỗi ngày 1 key + bảng TO + người lập --- */
+  function fmtHasContent(f) { return ['cells', 'merges', 'hide', 'xcols'].some(k => f[k] && Object.keys(f[k]).some(x => { const v = f[k][x]; return Array.isArray(v) ? v.length : !!v; })); }
   function current() {
     const m = {};
     Object.keys(STORE.days || {}).forEach(k => { if (isKey(k)) m['day:' + k] = JSON.stringify(STORE.days[k]); });
-    m['hcTO'] = JSON.stringify(STORE.hcTO || {});
+    // định dạng kiểu Excel (chung mọi ngày) gửi kèm trong khóa hcTO (máy chủ chỉ nhận day:* / hcTO / writer)
+    const fm = STORE.fmt && fmtHasContent(STORE.fmt) ? { __fmt: STORE.fmt } : {};
+    m['hcTO'] = JSON.stringify(Object.assign({}, STORE.hcTO || {}, fm));
     m['writer'] = JSON.stringify(STORE.writer || '');
-    if (STORE.fmt) m['fmt'] = JSON.stringify(STORE.fmt);         // định dạng kiểu Excel (chung mọi ngày)
     return m;
   }
   function applyKey(key, val) {
     if (key.startsWith('day:')) {
       const d = key.slice(4); if (!isKey(d)) return;
       if (val === null || val === undefined) delete STORE.days[d]; else { STORE.days[d] = val; try { migrate(val); } catch (e) { } }
-    } else if (key === 'hcTO') STORE.hcTO = val || {};
-    else if (key === 'fmt') { STORE.fmt = val || {}; try { if (window.fmtApply) setTimeout(window.fmtApply, 0); } catch (e) { } }
+    } else if (key === 'hcTO') {
+      const v = Object.assign({}, val || {}); const fm = v.__fmt; delete v.__fmt; STORE.hcTO = v;
+      STORE.fmt = fm || {}; try { if (window.fmtApply) setTimeout(window.fmtApply, 0); } catch (e) { }
+    }
     else if (key === 'writer') { STORE.writer = val || ''; const w = document.getElementById('inWriter'); if (w && document.activeElement !== w) w.value = STORE.writer; }
   }
   function editingNow() {
