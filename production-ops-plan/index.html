@@ -3356,7 +3356,6 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
           var c = 0;
           Array.prototype.forEach.call(tr.cells, function(td){
             if (td.dataset.xc){ out.push({ td:td, r:r, c:+td.dataset.xpos, rs:td.rowSpan||1, cs:1, xc:td.dataset.xc, key: tbl.id+'|xc|'+td.dataset.xc+'|'+sn+'|'+ri }); return; }
-            if (td.dataset.fmtHid) { return; }
             while (occ[r+','+c]) c++;
             var rs = +(td.dataset.fmtRs0 || td.rowSpan || 1), cs = +(td.dataset.fmtCs0 || td.colSpan || 1);
             for (var a=0;a<rs;a++) for (var b=0;b<cs;b++) occ[(r+a)+','+(c+b)] = td;
@@ -3449,10 +3448,20 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
   function areaRect(A){ return [Math.min(A.a.r, A.b.r), Math.min(A.a.c, A.b.c), Math.max(A.a.r+A.a.rs-1, A.b.r+A.b.rs-1), Math.max(A.a.c+A.a.cs-1, A.b.c+A.b.cs-1)]; }
   function inRect(o, R){ return o.r<=R[2] && o.r+o.rs-1>=R[0] && o.c<=R[3] && o.c+o.cs-1>=R[1]; }
   function allAreas(){ return (SEL.areas||[]).concat(SEL.a ? [{ a:SEL.a, b:SEL.b }] : []); }
+  function expandRect(g, R, tid){
+    var M = (F().merges[tid]||[]), ov = function(e){ return e[0]<=R[2] && e[2]>=R[0] && e[1]<=R[3] && e[3]>=R[1]; };
+    var grow = function(e){ var ch = false; if (e[0]<R[0]){ R[0]=e[0]; ch=true; } if (e[1]<R[1]){ R[1]=e[1]; ch=true; } if (e[2]>R[2]){ R[2]=e[2]; ch=true; } if (e[3]>R[3]){ R[3]=e[3]; ch=true; } return ch; };
+    for (var k=0, ch=true; ch && k<50; k++){
+      ch = false;
+      g.forEach(function(o){ if (o.xc || o.td.dataset.fmtHid) return; var e = [o.r, o.c, o.r+o.rs-1, o.c+o.cs-1]; if (ov(e) && grow(e)) ch = true; });
+      M.forEach(function(m){ if (ov(m) && grow(m)) ch = true; });
+    }
+    return R;
+  }
   function selCells(){
     if (!SEL.tbl || !SEL.a || !SEL.tbl.isConnected) return [];
-    var g = grid(SEL.tbl), rs = allAreas().map(areaRect);
-    return g.filter(function(o){ return rs.some(function(R){ return inRect(o, R); }); });
+    var g = grid(SEL.tbl), tid = SEL.tbl.id, rs = allAreas().map(function(A){ return expandRect(g, areaRect(A), tid); });
+    return g.filter(function(o){ return !o.td.dataset.fmtHid && rs.some(function(R){ return inRect(o, R); }); });
   }
   function selRect(){ var cs = selCells(); if (!cs.length) return null; var r1=1e9,c1=1e9,r2=-1,c2=-1; cs.forEach(function(o){ r1=Math.min(r1,o.r); c1=Math.min(c1,o.c); r2=Math.max(r2,o.r+o.rs-1); c2=Math.max(c2,o.c+o.cs-1); }); return [r1,c1,r2,c2]; }
   function paintSel(){
@@ -3580,6 +3589,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       var dels = []; cs.forEach(function(o){ var tr = o.td.parentNode, b = tr.querySelector('.delbtn'); if (b && dels.indexOf(b)<0) dels.push(b); });
       if (!dels.length){ toastF('Dòng đã chọn không xóa được · 삭제 가능한 행이 아닙니다'); return; }
       if (!confirm('Xóa '+dels.length+' dòng đã chọn? · 선택한 '+dels.length+'행 삭제?')) return;
+      try { if (tbl && (tbl.id==='tblA' || tbl.id==='tblB')) dels.map(function(b){ return b.closest('tr').sectionRowIndex; }).sort(function(a,b){ return b-a; }).forEach(function(ri){ shiftRows(tbl, ri, -1); }); } catch(e){ console.warn(e); }
       dels.sort(function(a,b){ return (+b.dataset.i) - (+a.dataset.i); });
       var oc = window.confirm; window.confirm = function(){ return true; };
       try { dels.forEach(function(b){ var bb = document.querySelector('.delbtn[data-del="'+b.dataset.del+'"][data-i="'+b.dataset.i+'"]'); if (bb) bb.click(); }); } finally { window.confirm = oc; }
@@ -3631,6 +3641,8 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (typeof lockGuard==='function' && lockGuard()) return;
     var idx = function(tr){ var b = tr && tr.querySelector('[data-i]'); return b ? +b.dataset.i : null; };
     var is = I.rows.map(idx).filter(function(x){ return x!=null; });
+    var ref = (id==='tblA' && is.length) ? DATA.items[below ? Math.max.apply(null,is) : Math.min.apply(null,is)] : null;
+    if ((id==='tblA' || id==='tblB') && I.ri.length) shiftRows(tbl, below ? I.ri[I.ri.length-1]+1 : I.ri[0], n, I.ri);
     noRender(function(){
       for (var k=0;k<n;k++){
         if (id==='tblB'){ DATA.roles.push(blankRole()); }
@@ -3638,7 +3650,10 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
       }
       if (id!=='tblCapa' && is.length){
         var arr = id==='tblB' ? DATA.roles : DATA.items, at = below ? Math.max.apply(null,is)+1 : Math.min.apply(null,is);
-        var add = arr.splice(arr.length-n, n); Array.prototype.splice.apply(arr, [at,0].concat(add));
+        var add = arr.splice(arr.length-n, n);
+        if (ref) add = add.map(function(){ var x = JSON.parse(JSON.stringify(ref)); x.qty = 0; x.spec = ''; x.code = ''; return x; });   // cùng model → nằm trong ô gộp
+        Array.prototype.splice.apply(arr, [at,0].concat(add));
+        if (ref) try { recalcGroup(add[0], 'qty'); } catch(e){}
       }
     });
     toastF('Đã chèn '+n+' dòng · '+n+'행 삽입');
@@ -4182,6 +4197,57 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     if (!top) return false;
     fxIn.focus(); fxIn.value = '=SUM('+colLetter(o.c)+(top.r+1)+':'+colLetter(o.c)+o.r+')'; fxOrig = ''; markRefs(fxIn.value, SEL.tbl);
     toastF('Enter để nhập công thức tổng · Enter로 합계 수식 입력'); return true;
+  }
+
+  /* dời mọi thứ gắn theo vị trí dòng khi chèn (n>0) / xóa (n<0) dòng như Excel:
+     định dạng ô, vùng Hòa ô (chèn bên trong thì vùng hòa giãn ra), công thức + địa chỉ trong công thức, nội dung cột thêm */
+  function shiftRows(tbl, ri0, n, selRi){
+    var id = tbl.id, hn = tbl.tHead ? tbl.tHead.rows.length : 0, R0 = hn + ri0, f = F();
+    var D1 = n<0 ? R0 - n - 1 : -1;                                   // dòng lưới cuối bị xóa
+    var mapR = function(r){ if (n>0) return r>=R0 ? r+n : r; if (r>=R0 && r<=D1) return null; return r>D1 ? r+n : r; };
+    // định dạng ô
+    var cells = {};
+    Object.keys(f.cells).forEach(function(k){
+      var p = k.split('|'), at = p[1]==='xc' ? 4 : 2, sec = p[at-1];
+      if (p[0]===id && sec==='tbody'){ var ri = +p[at], nr = mapR(hn+ri); if (nr==null) return; p[at] = nr - hn; cells[p.join('|')] = f.cells[k]; }
+      else cells[k] = f.cells[k];
+    });
+    f.cells = cells;
+    // hòa ô
+    var sel = (selRi||[]).map(function(x){ return hn + x; });
+    f.merges[id] = (f.merges[id]||[]).map(function(m){
+      m = m.slice();
+      if (n>0){
+        var inside = sel.some(function(r){ return r>=m[0] && r<=m[2]; });
+        if (inside && R0<=m[2]+1){ if (R0>m[0]) m[2] += n; else m[2] += n; return m; }   // chèn trong vùng hòa → giãn
+        if (m[0]>=R0){ m[0] += n; m[2] += n; } else if (m[2]>=R0) m[2] += n;
+        return m;
+      }
+      var a = m[0], b = m[2];
+      if (b < R0) return m;
+      if (a > D1){ m[0] += n; m[2] += n; return m; }
+      m[0] = a>=R0 ? R0 : a; m[2] = b>D1 ? b + n : R0 - 1;
+      return (m[2]<m[0] || (m[0]===m[2] && m[1]===m[3])) ? null : m;
+    }).filter(Boolean);
+    // công thức
+    var X = FXS()[id];
+    if (X){
+      var fixRef = function(ref, end){ var x = /(\$?)([A-Z]{1,3})(\$?)(\d+)/.exec(ref), r = +x[4]-1, nr = mapR(r);
+        if (nr==null){ if (end==null) return '#REF!'; nr = end ? R0 - 1 : R0; if (nr<0) return '#REF!'; }
+        return x[1]+x[2]+x[3]+(nr+1); };
+      var adj = function(fm){ return fm.replace(/("[^"]*")|(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?(?![\w(])/g, function(m0, q, a, b){
+        if (q) return q; if (b) return fixRef(a, 0) + ':' + fixRef(b, 1); return fixRef(a); }); };
+      var nx = {};
+      Object.keys(X).forEach(function(k){ var p = k.split('|'), nr = mapR(+p[0]); if (nr==null) return; nx[nr+'|'+p[1]] = adj(X[k]); });
+      FXS()[id] = nx;
+    }
+    // nội dung cột thêm (theo dòng tbody)
+    var xv = XV();
+    Object.keys(xv).forEach(function(k){
+      if (k.indexOf(id+'|')!==0) return; var o = xv[k], nv = {};
+      Object.keys(o).forEach(function(rk){ var p = rk.split('|'); if (p[0]!=='tbody'){ nv[rk] = o[rk]; return; } var nr = mapR(hn + (+p[1])); if (nr==null) return; nv['tbody|'+(nr-hn)] = o[rk]; });
+      xv[k] = nv;
+    });
   }
   window.fmtApply = applyAll;
   applyAll(); syncRibbon();
