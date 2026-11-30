@@ -621,7 +621,7 @@ body.editing .kt td[contenteditable],body.editing .dt td[contenteditable]{user-s
   <div class="kpis" id="kpis"></div>
   <div id="sections"></div>
 </main>
-<footer id="foot"></footer>
+<footer id="foot" style="display:none"></footer>
 <div class="toast" id="toast"></div>
 <div id="selInfo"></div>
 
@@ -1104,10 +1104,7 @@ function renderHeader(){
   for (var i=1;i<=12;i++) h += '<button data-m="'+i+'" class="'+(i===S.cutoff?'on':'')+'">'+(S.lang==='vi'?'T'+i:i+'월')+'</button>';
   h += '</div><hr><button data-m="auto">⟳ '+esc(L('Tháng mới nhất có dữ liệu','최신 데이터 월'))+'</button>';
   mm.innerHTML = h;
-  document.getElementById('foot').innerHTML = esc(L(
-    'Cách tính: Sản lượng KH/TT = 당일계획 / 생산양품량 (P4810QA40). Giá trị SX = SL × đơn giá SX bình quân theo mã hàng & tháng (PZ034QA31, tiền VND) ÷ tỷ giá → triệu KRW. RTY (제외수율) = SL đạt ÷ (SL đầu vào − lỗi RMA), file 수율상세현황 PZ403QA30, mục tiêu mặc định 99,5%. Chi phí thiệt hại (Failure cost) = file Chi phí thiệt hại theo tháng, quy đổi KRW = VND ÷ 19, tỷ lệ = tổng ÷ 제품비. Ô nền xanh = tự động từ file; ô nền vàng (chế độ Chỉnh sửa) = nhập tay, được lưu trên trình duyệt này.',
-    '산출 기준: 생산량 계획/실적 = 당일계획 / 생산양품량 (P4810QA40). 생산금액 = 수량 × 품목·월별 가중평균 생산단가 (PZ034QA31, VND) ÷ 환율 → 백만원(KRW). 제외수율 = 양품 ÷ (투입 − RMA불량), 수율상세현황 PZ403QA30, 목표 기본 99.5%. 실패비용 = 실패비용 파일 월별 시트 (KRW = VND ÷ 19), 비율 = 합계 ÷ 제품비. 녹색 셀 = 원본 자동 반영, 노란 셀(편집 모드) = 수기 입력 (브라우저에 저장).'))
-    + (S.data.meta && S.data.meta.unpricedPlanQty ? '<br>'+esc(L('Lưu ý: ','참고: '))+fmt(S.data.meta.unpricedPlanQty,0)+esc(L(' cái kế hoạch không tìm thấy đơn giá nên không tính vào giá trị KH.',' 개 계획수량은 단가 미존재로 계획금액에서 제외.')) : '');
+  document.getElementById('foot').innerHTML = '';   // bỏ ghi chú cách tính cuối trang
 }
 
 /* ---------------- render: KPI strip ---------------- */
@@ -1933,50 +1930,386 @@ document.getElementById('fXls').onchange = function(e){
   e.target.value='';
 };
 
-/* ---------------- Excel export ---------------- */
-document.getElementById('btnXlsx').onclick = function(){
-  var aoa = [], merges = [];
-  aoa.push([L('Các chỉ số chính Lắp Ráp','조립 주요 지표')+' — '+(S.lang==='vi'?'lũy kế đến T'+S.cutoff:'누계 ~'+S.cutoff+'월')]);
-  aoa.push([]);
-  SECTIONS.forEach(function(sec){
-    aoa.push([L(sec.vi,sec.ko)]); aoa.push([sec.unit]);
-    var hdr = [L('Hạng mục','항목'), '', '2025.12']; for (var m=1;m<=12;m++) hdr.push('2026.'+(m<10?'0':'')+m); hdr.push(L('Lũy kế','누계'), L('Ghi chú','비고'));
-    aoa.push(hdr); merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:1}});
-    var r0 = aoa.length;
-    if (sec.id==='fc'){
-      var c=C.fc, F=LAST_FC, vis=function(arr,i,d){ var v=(i>0&&!isVisible(i))?null:arr[i]; return v==null?'':+v.toFixed(d); };
-      var add=function(lb, arr, cum, d){ var ln=[aoa.length===r0?L(sec.grp[0],sec.grp[1]):'', lb]; for (var i=0;i<13;i++) ln.push(vis(arr,i,d)); ln.push(cum==null?'':+cum.toFixed(d)); ln.push(''); aoa.push(ln); };
-      add(L('Giá trị sản xuất (SP)','생산금액(제품비)'), c.base.v, c.base.cum, 1);
-      add(L('Chi phí thiệt hại','실패비용'), c.amt.v, c.amt.cum, 2);
-      add(L('Tỷ lệ (%)','율 (%)'), c.actp.v, c.actp.cum, 2);
-      add(L('Mục tiêu (%)','목표 (%)'), c.tgt.v, c.tgt.cum, 2);
-      var rs=[aoa.length===r0?'':'', L('Kết quả','목표 달성 현황')]; for (var i=0;i<13;i++){ var a1=c.actp.v[i], t1=c.tgt.v[i]; rs.push((i>0&&!isVisible(i))||a1==null||t1==null?'':(a1<=t1?'달성 / Đạt':'미달성 / Không đạt')); } rs.push(F.sig.actp!=null&&F.sig.tgt!=null?(F.sig.actp<=F.sig.tgt?'달성 / Đạt':'미달성 / Không đạt'):''); rs.push(''); aoa.push(rs);
-      add(L('Tự công đoạn','자공정불량'), c.self.v, c.self.cum, 2);
-      add(L('Tái gia công','재작업실패비용'), c.rew.v, c.rew.cum, 2);
-      add('Feedback/후공정불량', F.fbp, F.sig.fbp, 2);
-      add(L('RMA (nhập tay, không cộng)','RMA (수기, 미합산)'), F.rma, F.sig.rma, 2);
-      add(L('Tái chế/Hoàn trả','해체반입'), c.dis.v, c.dis.cum, 2);
-      add(L('Khác','기타'), c.etc.v, c.etc.cum, 2);
-      merges.push({s:{r:r0,c:0},e:{r:aoa.length-1,c:0}}); aoa.push([]); return;
-    }
-    sec.rows.forEach(function(row, ri){
-      var r = C[sec.id][row.id], line = [ri===0? L(sec.grp[0],sec.grp[1]) : '', L(row.vi,row.ko)];
-      for (var i=0;i<13;i++){ var v=(i>0&&!isVisible(i))?null:r.v[i]; line.push(v==null?'':+v.toFixed(row.dec+ (row.rate||row.pct?0:0))); }
-      line.push(r.cum==null?'':+r.cum.toFixed(row.dec)); line.push(S.notes[sec.id+'.'+row.id]||'');
-      aoa.push(line);
+/* ---------------- Excel export: giữ nguyên giao diện như trên trang ----------------
+   Bảng: chép từng ô (màu nền, màu chữ, đậm, cỡ chữ, căn lề, đường kẻ, ô gộp, định dạng số) từ bảng đang hiện.
+   Biểu đồ + ô tóm tắt bên cạnh: chụp ảnh độ phân giải cao (x3) đặt đúng vị trí dưới bảng. */
+function xlLoad(u){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src=u; s.onload=res; s.onerror=function(){ rej(new Error('Không tải được '+u)); }; document.head.appendChild(s); }); }
+function xlARGB(c){ var m=String(c||'').match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x);}); if(p.length>3&&p[3]===0) return null;
+  var a=p.length>3?p[3]:1, h=function(v){ return ('0'+Math.round(v).toString(16)).slice(-2).toUpperCase(); };
+  if(a<1){ p=[0,1,2].map(function(k){ return p[k]*a+255*(1-a); }); } return 'FF'+h(p[0])+h(p[1])+h(p[2]); }
+function xlBg(el){ for(var e=el; e && e.tagName!=='BODY'; e=e.parentElement){ var c=xlARGB(getComputedStyle(e).backgroundColor); if(c) return c; if(e.tagName==='TABLE') break; } return null; }
+function xlSide(cs,side){ var w=parseFloat(cs['border'+side+'Width'])||0, st=cs['border'+side+'Style']; if(!w||st==='none'||st==='hidden') return null;
+  return { style: w>=2.5?'thick':(w>=1.5?'medium':(st==='dashed'?'dashed':(st==='dotted'?'dotted':'thin'))), color:{argb:xlARGB(cs['border'+side+'Color'])||'FFBFC7D5'} }; }
+function xlVal(txt){ var t=String(txt).replace(/−/g,'-').trim(), m=t.match(/^\(?(-?[\d,]+(?:\.(\d+))?)(%?)\)?$/);
+  if(!m || !/\d/.test(t)) return { v: t==='' ? null : t };
+  var num=parseFloat(m[1].replace(/,/g,'')), dec=(m[2]||'').length, neg=/^\(.*\)$/.test(t);
+  if(neg) num=-num;
+  if(m[3]) return { v:num/100, f:'0'+(dec?'.'+'0'.repeat(dec):'')+'%' };
+  return { v:num, f:(/,/.test(m[1])||Math.abs(num)>=1000?'#,##0':'0')+(dec?'.'+'0'.repeat(dec):'')+(neg?';(#,##0'+(dec?'.'+'0'.repeat(dec):'')+')':'') };
+}
+function xlTable(ws, tbl, r0, c0, FONT){
+  var occ={}, r=r0;
+  Array.prototype.forEach.call(tbl.rows, function(tr){
+    if(tr.offsetParent===null && getComputedStyle(tr).display==='none') return;
+    var c=c0; ws.getRow(r).height=Math.max(14, tr.getBoundingClientRect().height*0.75);
+    Array.prototype.forEach.call(tr.cells, function(td){
+      while(occ[r+','+c]) c++;
+      var cs_=td.colSpan||1, rs=td.rowSpan||1, a, b;
+      for(a=0;a<rs;a++) for(b=0;b<cs_;b++) occ[(r+a)+','+(c+b)]=1;
+      if(cs_>1||rs>1){ try{ ws.mergeCells(r,c,r+rs-1,c+cs_-1); }catch(e){} }
+      var cs=getComputedStyle(td), cell=ws.getCell(r,c), txt=td.innerText.replace(/\n{2,}/g,'\n').trim(), pv=xlVal(txt);
+      cell.value = pv.v; if(pv.f) cell.numFmt=pv.f;
+      cell.font = { name:FONT, size:Math.round(parseFloat(cs.fontSize)*0.75*2)/2, bold:(parseInt(cs.fontWeight,10)||400)>=600, color:{argb:xlARGB(cs.color)||'FF172033'} };
+      var ta=cs.textAlign; cell.alignment = { horizontal: ta==='right'||ta==='end'?'right':(ta==='center'?'center':'left'), vertical:'middle', wrapText:true, indent: ta==='left'||ta==='start'?1:0 };
+      var bg=xlBg(td), bd={ top:xlSide(cs,'Top'), bottom:xlSide(cs,'Bottom'), left:xlSide(cs,'Left'), right:xlSide(cs,'Right') };
+      for(a=0;a<rs;a++) for(b=0;b<cs_;b++){ var x=ws.getCell(r+a,c+b);
+        if(bg) x.fill={type:'pattern',pattern:'solid',fgColor:{argb:bg}};
+        var o={}; if(a===0&&bd.top) o.top=bd.top; if(a===rs-1&&bd.bottom) o.bottom=bd.bottom; if(b===0&&bd.left) o.left=bd.left; if(b===cs_-1&&bd.right) o.right=bd.right;
+        x.border=Object.assign({}, x.border||{}, o); }
+      c+=cs_;
     });
-    merges.push({s:{r:r0,c:0},e:{r:aoa.length-1,c:0}});
-    aoa.push([]);
+    r++;
   });
-  var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!merges']=merges;
-  ws['!cols'] = [{wch:16},{wch:26},{wch:12}].concat(new Array(12).fill({wch:12})).concat([{wch:14},{wch:24}]);
-  var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'KPI_LapRap');
-  // monthly raw aggregate
-  var raw = [['ym','planQty','actQty','defQty','planValue(VND)','actValue(VND)','prodValue_file(VND)','matCost(VND)','fc_base_제품비(KRW)','fc_total(KRW)','fc_자공정','fc_후공정','fc_유저불량','fc_해체반입','fc_재작업','fc_기타','y_투입','y_양품','y_자공정','y_RMA','y_기능']];
-  Object.keys(S.data.months).sort().forEach(function(k){ var m=S.data.months[k]; raw.push([+k, m.planQty||0, m.actQty||0, m.defQty||0, Math.round(m.planValue||0), Math.round(m.actValueB||0), Math.round(m.aValue||0), Math.round(m.aMat||0)].concat(['fcBase','fcTotal','fcSelf','fcPost','fcUser','fcDis','fcRework','fcEtc','yIn','yGood','ySelf','yRma','yFn'].map(function(f){ return m[f]==null?'':Math.round(m[f]); }))); });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(raw), 'Data_thang');
+  return r;
+}
 
-  XLSX.writeFile(wb, 'Cac_chi_so_chinh_Lap_Rap_'+new Date().toISOString().slice(0,10)+'.xlsx');
+/* ===== Excel: công thức trong bảng + biểu đồ Excel thật (liên kết ô) ===== */
+function xlCol(n){ var s=''; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
+function xlEsc(t){ return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// ghi công thức vào ô, giữ nguyên định dạng / màu đã chép từ bảng
+function xlF(ws, addr, f, result){ var c=ws.getCell(addr); c.value={ formula:f, result:(result==null||(typeof result==='number'&&!isFinite(result)))?'–':result }; }
+function xlN(ws, addr, v){ if(v==null||!isFinite(v)) return; var c=ws.getCell(addr); if(typeof c.value==='number'||c.value==null) c.value=v; }
+/* gắn công thức cho từng mục; M = {row(rowId)->số dòng Excel}, col(i)->cột tháng i (0 = 12/2025), cum = cột Lũy kế */
+function xlFormulas(ws, sid, M){
+  var c=C[sid], vis=visIdx(), a=function(rid,i){ return M.col(i)+M.row[rid]; }, cu=function(rid){ return M.cum+M.row[rid]; };
+  var rng=function(rid){ return M.col(1)+M.row[rid]+':'+M.col(S.cutoff)+M.row[rid]; };
+  var mon=function(fn){ for(var i=0;i<13;i++){ if(i>0&&!isVisible(i)) continue; fn(i); } };
+  var rawAll=function(rid,pct){ if(!M.row[rid]) return; mon(function(i){ var v=c[rid].v[i]; if(v!=null) xlN(ws,a(rid,i),pct?v/100:v); }); };
+  var rate=function(num,den,rid){ rid=rid||'rate'; mon(function(i){ if(c[rid].v[i]!=null||c[num].v[i]!=null) xlF(ws,a(rid,i),'IFERROR('+a(num,i)+'/'+a(den,i)+',"–")',c[rid].v[i]==null?null:c[rid].v[i]/100); });
+    xlF(ws,cu(rid),'IFERROR('+cu(num)+'/'+cu(den)+',"–")',c[rid].cum==null?null:c[rid].cum/100); };
+  var SUMc=function(rid){ xlF(ws,cu(rid),'IF(COUNT('+rng(rid)+')=0,"–",SUM('+rng(rid)+'))',c[rid].cum); };
+  var AVGc=function(rid){ xlF(ws,cu(rid),'IFERROR(AVERAGE('+rng(rid)+'),"–")',c[rid].cum); };
+  if(sid==='qty'||sid==='val'){ rawAll('plan'); rawAll('act'); SUMc('plan'); SUMc('act'); rate('act','plan'); }
+  else if(sid==='hc'){ ['plan','reg','out','act'].forEach(function(k){ rawAll(k); });
+    mon(function(i){ if(c.act.src[i]==='calc') xlF(ws,a('act',i),'IF(COUNT('+a('reg',i)+','+a('out',i)+')=0,"–",SUM('+a('reg',i)+','+a('out',i)+'))',c.act.v[i]); });
+    ['plan','act','reg','out'].forEach(AVGc); rate('act','plan'); }
+  else if(sid==='pc'){ var V=M.ref.val, H=M.ref.hc;
+    mon(function(i){
+      if(c.plan.v[i]!=null) xlF(ws,a('plan',i),'IFERROR('+V.a('plan',i)+'/'+H.a('plan',i)+',"–")',c.plan.v[i]);
+      if(c.act.v[i]!=null)  xlF(ws,a('act',i),'IFERROR('+V.a('act',i)+'/'+H.a('act',i)+',"–")',c.act.v[i]);
+      if(c.val.v[i]!=null)  xlF(ws,a('val',i),V.a('act',i),c.val.v[i]);
+      if(c.hc.v[i]!=null)   xlF(ws,a('hc',i),H.a('act',i),c.hc.v[i]); });
+    AVGc('plan'); AVGc('act'); SUMc('val'); AVGc('hc'); rate('act','plan'); }
+  else if(sid==='rty'){ ['tgt','inq','good','self','rma','fn','act','gross'].forEach(function(k){ rawAll(k); });
+    mon(function(i){ if(c.act.src[i]==='auto'&&D(i,'yIn')!=null) xlF(ws,a('act',i),'IFERROR('+a('good',i)+'/('+a('inq',i)+'-N('+a('rma',i)+'))*100,"–")',c.act.v[i]);
+      if(c.gross.src[i]==='auto'&&D(i,'yIn')!=null) xlF(ws,a('gross',i),'IFERROR('+a('good',i)+'/'+a('inq',i)+'*100,"–")',c.gross.v[i]); });
+    AVGc('tgt'); ['inq','good','self','rma','fn'].forEach(SUMc);
+    xlF(ws,cu('act'),'IFERROR('+cu('good')+'/('+cu('inq')+'-N('+cu('rma')+'))*100,"–")',c.act.cum);
+    xlF(ws,cu('gross'),'IFERROR('+cu('good')+'/'+cu('inq')+'*100,"–")',c.gross.cum);
+    rate('act','tgt'); }
+  else if(sid==='oee'){ ['tgt','av','pf','q','oee'].forEach(function(k){ rawAll(k); });
+    mon(function(i){ if(c.oee.src[i]==='auto'&&c.av.v[i]!=null&&c.pf.v[i]!=null&&c.q.v[i]!=null) xlF(ws,a('oee',i),'IFERROR('+a('av',i)+'*'+a('pf',i)+'*'+a('q',i)+'/10000,"–")',c.oee.v[i]); });
+    ['tgt','oee','av','pf','q'].forEach(AVGc); }
+  else if(sid==='pl'){ var VV=M.ref.val; ['val','labor','exp','mat','def','pl'].forEach(function(k){ rawAll(k); });
+    mon(function(i){ if(c.val.src[i]==='auto'&&c.val.v[i]!=null) xlF(ws,a('val',i),VV.a('act',i),c.val.v[i]);
+      if(c.pl.src[i]==='calc') xlF(ws,a('pl',i),a('val',i)+'-'+a('labor',i)+'-'+a('exp',i)+'-N('+a('mat',i)+')-N('+a('def',i)+')',c.pl.v[i]);
+      if(c.ratio.v[i]!=null) xlF(ws,a('ratio',i),'IFERROR('+a('pl',i)+'/'+a('val',i)+',"–")',c.ratio.v[i]/100); });
+    ['val','labor','exp','mat','def','pl'].forEach(SUMc);
+    xlF(ws,cu('ratio'),'IFERROR('+cu('pl')+'/'+cu('val')+',"–")',c.ratio.cum==null?null:c.ratio.cum/100); }
+}
+/* bảng Chi phí thiệt hại (dạng khác): cột Σ + 13 tháng */
+function xlFormulasFC(ws, M){
+  var c=C.fc, F=LAST_FC, a=function(rid,i){ return M.col(i)+M.row[rid]; }, sg=function(rid){ return M.cum+M.row[rid]; };
+  var rng=function(rid){ return M.col(1)+M.row[rid]+':'+M.col(S.cutoff)+M.row[rid]; };
+  var mon=function(fn){ for(var i=0;i<13;i++){ if(i>0&&!isVisible(i)) continue; fn(i); } };
+  var arr={ base:c.base.v, tgt:c.tgt.v, self:c.self.v, rew:c.rew.v, fbp:F.fbp, rma:F.rma, dis:c.dis.v, etc:c.etc.v };
+  Object.keys(arr).forEach(function(k){ mon(function(i){ var v=arr[k][i]; if(v!=null) xlN(ws,a(k,i),k==='tgt'?v/100:v); }); });
+  var parts=['self','rew','fbp','dis','etc'];
+  var ok=U('Đạt','달성'), ng=U('Không đạt','미달성');
+  mon(function(i){
+    var cs=parts.map(function(k){ return a(k,i); }).join(',');
+    if(c.amt.v[i]!=null) xlF(ws,a('amt',i),'IF(COUNT('+cs+')=0,"–",SUM('+cs+'))',c.amt.v[i]);
+    if(c.actp.v[i]!=null) xlF(ws,a('actp',i),'IFERROR('+a('amt',i)+'/'+a('base',i)+',"–")',c.actp.v[i]/100);
+    if(c.actp.v[i]!=null&&c.tgt.v[i]!=null) xlF(ws,a('res',i),'IF(OR(NOT(ISNUMBER('+a('actp',i)+')),NOT(ISNUMBER('+a('tgt',i)+'))),"–",IF('+a('actp',i)+'<='+a('tgt',i)+',"'+ok+'","'+ng+'"))',c.actp.v[i]<=c.tgt.v[i]?ok:ng);
+  });
+  ['base','amt','self','rew','fbp','rma','dis','etc'].forEach(function(k){ xlF(ws,sg(k),'IF(COUNT('+rng(k)+')=0,"–",SUM('+rng(k)+'))',k==='amt'?c.amt.cum:(k==='rma'?F.sig.rma:(k==='fbp'?F.sig.fbp:c[k].cum))); });
+  xlF(ws,sg('actp'),'IFERROR('+sg('amt')+'/'+sg('base')+',"–")',c.actp.cum==null?null:c.actp.cum/100);
+  xlF(ws,sg('tgt'),'IFERROR(AVERAGE('+rng('tgt')+'),"–")',c.tgt.cum==null?null:c.tgt.cum/100);
+}
+/* ----- biểu đồ Excel (DrawingML chart) ----- */
+function xlChartSpec(sid, M, SH){
+  var c=C[sid], n=S.cutoff, nm=function(vi,ko){ return L(vi,ko); };
+  var ref=function(rid){ return "'"+SH+"'!$"+M.col(0)+'$'+M.row[rid]+':$'+M.col(12)+'$'+M.row[rid]; };
+  var vals=function(arr,div){ var o=[]; for(var i=0;i<=12;i++){ if(i>n){ o.push(null); continue; } var v=arr?arr[i]:null; o.push(v==null?null:v/(div||1)); } return o; };
+  var S1=function(rid,name,color,o){ return Object.assign({ name:name, ref:ref(rid), cache:vals(c[rid].v,o&&o.div), color:color }, o||{}); };
+  var lit=function(v){ var o=[]; for(var i=0;i<=12;i++) o.push(v); return o; };
+  var spec={ title:nm(SEC[sid].vi,SEC[sid].ko), groups:[], priFmt:'#,##0', secFmt:'0%' };
+  spec.catRef="'"+SH+"'!$"+M.col(0)+'$2:$'+M.col(12)+'$2';
+  var nP=nm('Kế hoạch','계획'), nA=nm('Thực tế','실적'), nR=nm('% đạt','달성률');
+  var rateMax=function(arr){ var m=1.4; arr.forEach(function(v){ if(v!=null&&v/100>m-0.1) m=Math.ceil(v/100*10+1)/10; }); return m; };
+  if(sid==='qty'||sid==='val'||sid==='pc'||sid==='hc'){
+    spec.priFmt = sid==='qty' ? '#,##0,' : (sid==='pc'?'#,##0.0':'#,##0');
+    spec.groups.push({ type:'bar', grouping:'clustered', axis:'pri', series:[ S1('plan',nP,'C9D9F2',{lbl:0}), S1('act',nA,sid==='hc'?'2563C9':'2F6FD6',{lbl:1,lblFmt:spec.priFmt,lblPos:'inEnd',lblColor:'FFFFFF',lblRot:1}) ] });
+    spec.groups.push({ type:'line', axis:'sec', series:[ S1('rate',nR,'E0352B',{div:100,marker:'circle',lbl:1,lblFmt:'0.0%',lblPos:'t',lblColor:'C4221A'}),
+      { name:nm('Mục tiêu 100%','목표 100%'), lit:lit(1), color:'B5413B', dash:'dash', w:15875 } ] });
+    spec.secMin=0; spec.secMax=rateMax(c.rate.v.slice(0,n+1)); spec.secFmt='0%';
+  } else if(sid==='rty'){
+    spec.groups.push({ type:'bar', grouping:'stacked', axis:'pri', series:[ S1('self',nm('Lỗi tự công đoạn','자공정불량'),'F08A3C'), S1('rma',nm('Lỗi RMA','RMA불량'),'9B7FD1') ] });
+    var ys=c.act.v.slice(0,n+1).concat(c.tgt.v.slice(0,n+1)).filter(function(x){ return x!=null; }), mn=ys.length?Math.min.apply(null,ys):98;
+    spec.groups.push({ type:'line', axis:'sec', series:[ S1('act',nm('Thực tế (loại trừ RMA)','제외수율'),'1E3A8A',{marker:'circle',w:31750,lbl:1,lblFmt:'0.00',lblPos:'t',lblColor:'1E3A8A'}),
+      S1('tgt',nm('Mục tiêu','목표'),'E0352B',{dash:'dash',w:19050}) ] });
+    spec.priFmt='#,##0'; spec.secFmt='0.0'; spec.secMin=Math.floor((mn-0.6)*10)/10; spec.secMax=100;
+  } else if(sid==='oee'){
+    spec.groups.push({ type:'bar', grouping:'clustered', axis:'pri', series:[ S1('av',nm('Thời gian vận hành','시간가동률'),'F08A3C'), S1('pf',nm('Năng suất vận hành','성능가동률'),'2F6FD6'), S1('q',nm('Tỷ lệ OK','양품률'),'86C06A') ] });
+    spec.groups.push({ type:'line', axis:'pri', series:[ S1('oee',nm('OEE','설비종합효율'),'111111',{marker:'diamond',lbl:1,lblFmt:'0',lblPos:'r'}), S1('tgt',nm('Kế hoạch','계획'),'E0352B',{dash:'dash',w:19050}) ] });
+    spec.priFmt='0'; spec.priMin=0; spec.priMax=120;
+  } else if(sid==='fc'){
+    var F=LAST_FC;
+    spec.groups.push({ type:'bar', grouping:'clustered', axis:'pri', series:[ S1('amt',nm('Chi phí thiệt hại','손실비용'),'1F2F96',{dpt:c.amt.v.slice(0,n+1).map(function(v,i){ var r=c.actp.v[i], t=c.tgt.v[i]; return r!=null&&t!=null&&r>t?'C62828':null; })}) ] });
+    spec.groups.push({ type:'line', axis:'sec', series:[ S1('actp',nm('Tỷ lệ %','비율 %'),'11A39A',{div:100,marker:'circle',lbl:1,lblFmt:'0.00%',lblPos:'t',lblColor:'0B6F69'}), S1('tgt',nm('Mục tiêu (%)','목표 (%)'),'D4A017',{div:100,dash:'dash',w:15875}) ] });
+    spec.priFmt='#,##0'; spec.secFmt='0.0%'; spec.secMin=0;
+  } else if(sid==='pl'){
+    spec.groups.push({ type:'bar', grouping:'clustered', axis:'pri', series:[ S1('pl',nm('Lãi lỗ','손익'),'16A34A',{lbl:1,lblFmt:'#,##0',lblPos:'outEnd',dpt:c.pl.v.slice(0,n+1).map(function(v){ return v!=null&&v<0?'E0352B':null; })}) ] });
+    spec.groups.push({ type:'line', axis:'sec', series:[ S1('ratio',nm('Tỷ lệ','차액률'),'0B2457',{div:100,marker:'circle',lbl:1,lblFmt:'0.0%',lblPos:'t',lblColor:'0B2457'}) ] });
+    spec.priFmt='#,##0'; spec.secFmt='0%';
+  } else return null;
+  return spec;
+}
+function xlChartXml(spec){
+  var cats=[]; for(var i=0;i<=S.cutoff;i++) cats.push(i===0?(S.lang==='vi'?'12/2025':'2025.12'):(S.lang==='vi'?'T'+i:i+'월'));
+  var NCAT=13, catXml='<c:cat><c:strRef><c:f>'+xlEsc(spec.catRef)+'</c:f><c:strCache><c:ptCount val="'+NCAT+'"/>'; for(var i=0;i<NCAT;i++) catXml+='<c:pt idx="'+i+'"><c:v>'+xlEsc(i===0?cats[0]:(S.lang==='vi'?'T'+i:i+'월'))+'</c:v></c:pt>'; catXml+='</c:strCache></c:strRef></c:cat>';
+  var font=function(sz,col,b){ return '<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="'+sz+'"'+(b?' b="1"':'')+'><a:solidFill><a:srgbClr val="'+(col||'3A4456')+'"/></a:solidFill><a:latin typeface="Malgun Gothic"/><a:ea typeface="Malgun Gothic"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>'; };
+  var fill=function(col){ return '<a:solidFill><a:srgbClr val="'+col+'"/></a:solidFill>'; };
+  var idx=0, out='';
+  function ser(s, type){
+    var x='<c:ser><c:idx val="'+idx+'"/><c:order val="'+idx+'"/><c:tx><c:v>'+xlEsc(s.name)+'</c:v></c:tx>'; idx++;
+    if(type==='bar') x+='<c:spPr>'+fill(s.color)+'<a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/>';
+    else x+='<c:spPr><a:ln w="'+(s.w||25400)+'" cap="rnd">'+fill(s.color)+(s.dash?'<a:prstDash val="'+s.dash+'"/>':'')+'<a:round/></a:ln></c:spPr>'+
+       (s.marker?'<c:marker><c:symbol val="'+s.marker+'"/><c:size val="7"/><c:spPr>'+fill(s.color)+'<a:ln w="12700">'+fill('FFFFFF')+'</a:ln></c:spPr></c:marker>':'<c:marker><c:symbol val="none"/></c:marker>');
+    (s.dpt||[]).forEach(function(col,i){ if(col) x+='<c:dPt><c:idx val="'+i+'"/>'+(type==='bar'?'<c:invertIfNegative val="0"/><c:bubble3D val="0"/>':'')+'<c:spPr>'+fill(col)+'</c:spPr></c:dPt>'; });
+    if(s.lbl) x+='<c:dLbls><c:numFmt formatCode="'+xlEsc(s.lblFmt||'General')+'" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>'+
+       (s.lblRot?'<c:txPr><a:bodyPr rot="-5400000" vert="horz"/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900" b="1"><a:solidFill><a:srgbClr val="'+(s.lblColor||'333333')+'"/></a:solidFill><a:latin typeface="Malgun Gothic"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>':font(900,s.lblColor||'333333',1))+
+       (s.lblPos?'<c:dLblPos val="'+s.lblPos+'"/>':'')+'<c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>';
+    x+=catXml;
+    var pts=function(arr){ var t='<c:ptCount val="'+arr.length+'"/>'; arr.forEach(function(v,i){ if(v!=null&&isFinite(v)) t+='<c:pt idx="'+i+'"><c:v>'+v+'</c:v></c:pt>'; }); return t; };
+    if(s.lit) x+='<c:val><c:numLit><c:formatCode>General</c:formatCode>'+pts(s.lit)+'</c:numLit></c:val>';
+    else x+='<c:val><c:numRef><c:f>'+xlEsc(s.ref)+'</c:f><c:numCache><c:formatCode>General</c:formatCode>'+pts(s.cache)+'</c:numCache></c:numRef></c:val>';
+    if(type==='line') x+='<c:smooth val="0"/>';
+    return x+'</c:ser>';
+  }
+  var hasSec=false;
+  spec.groups.forEach(function(g){
+    var ax = g.axis==='sec' ? '<c:axId val="1003"/><c:axId val="1004"/>' : '<c:axId val="1001"/><c:axId val="1002"/>'; if(g.axis==='sec') hasSec=true;
+    if(g.type==='bar') out+='<c:barChart><c:barDir val="col"/><c:grouping val="'+(g.grouping==='stacked'?'stacked':'clustered')+'"/><c:varyColors val="0"/>'+g.series.map(function(s){ return ser(s,'bar'); }).join('')+
+        '<c:gapWidth val="'+(g.series.length>2?60:45)+'"/><c:overlap val="'+(g.grouping==='stacked'?100:-8)+'"/>'+ax+'</c:barChart>';
+    else out+='<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>'+g.series.map(function(s){ return ser(s,'line'); }).join('')+'<c:marker val="1"/>'+ax+'</c:lineChart>';
+  });
+  var scal=function(mn,mx){ return '<c:scaling><c:orientation val="minMax"/>'+(mx!=null?'<c:max val="'+mx+'"/>':'')+(mn!=null?'<c:min val="'+mn+'"/>':'')+'</c:scaling>'; };
+  var line=function(col){ return '<c:spPr><a:ln w="9525">'+(col?fill(col):'<a:noFill/>')+'</a:ln></c:spPr>'; };
+  var axes='<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>'+line('8D9AB3')+font(1000,'141A26',1)+'<c:crossAx val="1002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'+
+    '<c:valAx><c:axId val="1002"/>'+scal(spec.priMin,spec.priMax)+'<c:delete val="0"/><c:axPos val="l"/><c:majorGridlines><c:spPr><a:ln w="6350">'+fill('E3E8EF')+'</a:ln></c:spPr></c:majorGridlines><c:numFmt formatCode="'+xlEsc(spec.priFmt)+'" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'+line(null)+font(900)+'<c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>';
+  if(hasSec) axes+='<c:catAx><c:axId val="1003"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="1"/><c:axPos val="b"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="1004"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'+
+    '<c:valAx><c:axId val="1004"/>'+scal(spec.secMin,spec.secMax)+'<c:delete val="0"/><c:axPos val="r"/><c:numFmt formatCode="'+xlEsc(spec.secFmt)+'" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'+line(null)+font(900)+'<c:crossAx val="1003"/><c:crosses val="max"/><c:crossBetween val="between"/></c:valAx>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:date1904 val="0"/><c:roundedCorners val="0"/><c:chart>'+
+    '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1300" b="1"/></a:pPr><a:r><a:rPr lang="ko-KR" sz="1300" b="1"><a:solidFill><a:srgbClr val="172033"/></a:solidFill><a:latin typeface="Malgun Gothic"/><a:ea typeface="Malgun Gothic"/></a:rPr><a:t>'+xlEsc(spec.title)+'</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>'+
+    '<c:plotArea><c:layout/>'+out+axes+'<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr></c:plotArea><c:legend><c:legendPos val="t"/><c:overlay val="0"/>'+font(900,'4A5468')+'</c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'+
+    '<c:spPr>'+fill('FFFFFF')+'<a:ln w="9525">'+fill('D5DBE6')+'</a:ln></c:spPr>'+font(900)+'</c:chartSpace>';
+}
+// chèn biểu đồ vào file .xlsx do ExcelJS tạo (ExcelJS không tự vẽ được biểu đồ)
+async function xlInjectCharts(buf, list){
+  if(!list.length) return buf;
+  if(!window.JSZip) await xlLoad('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+  var z=await JSZip.loadAsync(buf), ct=await z.file('[Content_Types].xml').async('string'), ovr='', n=0, bySheet={};
+  list.forEach(function(ch){ (bySheet[ch.sheet]=bySheet[ch.sheet]||[]).push(ch); });
+  for(var sh in bySheet){
+    var relF=z.file('xl/worksheets/_rels/sheet'+sh+'.xml.rels'); if(!relF) throw new Error('sheet'+sh+' không có drawing');
+    var m=(await relF.async('string')).match(/Target="\.\.\/drawings\/(drawing\d+)\.xml"/); if(!m) throw new Error('Không thấy drawing của sheet'+sh);
+    var dPath='xl/drawings/'+m[1]+'.xml', rPath='xl/drawings/_rels/'+m[1]+'.xml.rels';
+    var dXml=await z.file(dPath).async('string'), rXml=z.file(rPath)?await z.file(rPath).async('string'):'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>';
+    var anchors='', rels='';
+    bySheet[sh].forEach(function(ch){
+      n++; var rid='rIdKpiC'+n;
+      z.file('xl/charts/chart'+n+'.xml', ch.xml);
+      rels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart'+n+'.xml"/>';
+      ovr+='<Override PartName="/xl/charts/chart'+n+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>';
+      var frm='<xdr:from><xdr:col>'+ch.col+'</xdr:col><xdr:colOff>'+Math.round((ch.colOff||0)*9525)+'</xdr:colOff><xdr:row>'+ch.row+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>';
+      anchors+=(ch.to ? '<xdr:twoCellAnchor editAs="oneCell">'+frm+'<xdr:to><xdr:col>'+ch.to.col+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+ch.to.row+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
+                       : '<xdr:oneCellAnchor>'+frm+'<xdr:ext cx="'+Math.round(ch.w*9525)+'" cy="'+Math.round(ch.h*9525)+'"/>')+
+        '<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="'+(2000+n)+'" name="KPI Chart '+n+'"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>'+
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="'+rid+'"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:'+(ch.to?'twoCellAnchor':'oneCellAnchor')+'>';
+    });
+    if(!/xmlns:a=/.test(dXml.slice(0,800))) dXml=dXml.replace('<xdr:wsDr ','<xdr:wsDr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ');
+    z.file(dPath, dXml.replace('</xdr:wsDr>', anchors+'</xdr:wsDr>')); z.file(rPath, rXml.replace('</Relationships>', rels+'</Relationships>'));
+  }
+  z.file('[Content_Types].xml', ct.replace('</Types>', ovr+'</Types>'));
+  return await z.generateAsync({type:'arraybuffer', compression:'DEFLATE'});
+}
+/* Sheet Tổng quan: bảng chỉ số tháng hiện tại (công thức lấy từ các sheet mục) + đủ 8 biểu đồ */
+function xlOverview(wo, REF, SPECS, CH, LOGO, FONT, TITLE, SUB){
+  var m=S.cutoff, OW=[16,270,120,124,124,104,130,130,112,160];
+  OW.forEach(function(px,i){ wo.getColumn(i+1).width=Math.max(1,(px-5)/7); });
+  wo.getRow(1).height=34; wo.mergeCells('D1:J1'); var t=wo.getCell('D1');
+  t.value=S.lang==='vi'?'Tổng quan · Các chỉ số chính tháng '+m+'/2026':(S.lang==='ko'?'개요 · 2026년 '+m+'월 주요 지표':'개요 · 2026년 '+m+'월 주요 지표 · Tổng quan chỉ số chính T'+m+'/2026');
+  t.font={name:FONT,size:17,bold:true,color:{argb:'FF0D2C5A'}}; t.alignment={vertical:'middle'};
+  if(LOGO!=null) wo.addImage(LOGO,{ tl:{col:1,row:0.1}, ext:{width:160,height:36}, editAs:'oneCell' });
+  wo.mergeCells('B2:J2'); var s2=wo.getCell('B2'); s2.value=TITLE+'  ·  '+SUB+'  ·  '+L('Số liệu lấy trực tiếp từ các sheet mục (công thức)','각 시트에서 수식으로 연결'); s2.font={name:FONT,size:9.5,color:{argb:'FF6B7690'}};
+  var mh=S.lang==='vi'?'T'+m:m+'월';
+  var H=[L('Chỉ số','지표'),L('Đơn vị','단위'),L('KH / MT ','계획/목표 ')+mh,L('Thực tế ','실적 ')+mh,L('% đạt ','달성률 ')+mh,L('KH lũy kế','누계 계획'),L('TT lũy kế','누계 실적'),L('% lũy kế','누계 달성률'),L('Đánh giá ','평가 ')+mh];
+  var hr=4, NV='FF0D2C5A', bd={style:'thin',color:{argb:'FFBFC7D5'}}, box={top:bd,left:bd,right:bd,bottom:bd};
+  wo.getRow(hr).height=34;
+  H.forEach(function(h,i){ var c=wo.getCell(hr,i+2); c.value=h; c.font={name:FONT,size:10,bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NV}}; c.alignment={horizontal:'center',vertical:'middle',wrapText:true}; c.border=box; });
+  var ok='✔ '+L('Đạt','달성'), ng='✖ '+L('Không đạt','미달');
+  var K=[ ['qty','Sản lượng','생산량','cái · 개','plan','act','rate','#,##0'],
+          ['val','Giá trị sản xuất','생산금액','tr.KRW · 백만원','plan','act','rate','#,##0'],
+          ['hc','Nhân lực','인원 수','người · 명','plan','act','rate','#,##0'],
+          ['pc','Năng suất / người','인당 생산금액','tr.KRW/người','plan','act','rate','#,##0.00'],
+          ['rty','Tỷ lệ đạt RTY','수율 RTY','%','tgt','act','rate','0.00'],
+          ['oee','Hiệu suất thiết bị (OEE)','설비종합효율','%','tgt','oee','calc','0.0'],
+          ['fc','Chi phí thiệt hại (%)','실패비용율','% · 제품비','tgt','actp','fc','0.00%'],
+          ['pl','Lãi lỗ','손익','tr.KRW · 백만원',null,'pl','ratio','#,##0'] ];
+  var r=hr+1;
+  K.forEach(function(k,ix){
+    var sid=k[0], R=REF[sid], c=C[sid]; if(!R) return;
+    var row=wo.getRow(r); row.height=24;
+    var put=function(col,val,fmt,b){ var x=wo.getCell(r,col); x.value=val; if(fmt) x.numFmt=fmt; x.font={name:FONT,size:10.5,bold:!!b,color:{argb:'FF172033'}}; x.alignment={horizontal:col<=3?'left':'right',vertical:'middle',indent:col<=3?1:0}; x.border=box;
+      x.fill={type:'pattern',pattern:'solid',fgColor:{argb:ix%2?'FFF7F9FC':'FFFFFFFF'}}; return x; };
+    var F=function(f,res){ return {formula:f, result:res==null?'–':res}; };
+    var pv=k[4]?c[k[4]].v[m]:null, av=c[k[5]].v[m], pc=k[4]?c[k[4]].cum:null, ac=c[k[5]].cum;
+    var sc=function(v){ return v==null?null:(sid==='fc'?v/100:v); };
+    put(2,L(k[1],k[2]),null,true); put(3,k[3]);
+    put(4,k[4]?F(R.a(k[4],m),sc(pv)):'–',k[7]);
+    put(5,F(R.a(k[5],m),sc(av)),k[7],true);
+    var rateF, rateR, rateCF, rateCR;
+    if(k[6]==='rate'||k[6]==='ratio'){ rateF=R.a(k[6],m); rateCF=R.cum(k[6]); rateR=c[k[6]].v[m]; rateCR=c[k[6]].cum; rateR=rateR==null?null:rateR/100; rateCR=rateCR==null?null:rateCR/100; }
+    else if(k[6]==='calc'){ rateF='IFERROR('+R.a('oee',m)+'/'+R.a('tgt',m)+',"–")'; rateCF='IFERROR('+R.cum('oee')+'/'+R.cum('tgt')+',"–")'; rateR=av!=null&&pv?av/pv:null; rateCR=ac!=null&&pc?ac/pc:null; }
+    else { rateF='IFERROR('+R.a('tgt',m)+'/'+R.a('actp',m)+',"–")'; rateCF='IFERROR('+R.cum('tgt')+'/'+R.cum('actp')+',"–")'; rateR=av&&pv!=null?pv/av:null; rateCR=ac&&pc!=null?pc/ac:null; }
+    var e6=put(6,F(rateF,rateR),'0.0%',true);
+    put(7,k[4]?F(R.cum(k[4]),sc(pc)):'–',k[7]); put(8,F(R.cum(k[5]),sc(ac)),k[7],true); put(9,F(rateCF,rateCR),'0.0%',true);
+    var ev, evR;
+    if(sid==='fc'){ ev='IF(OR(NOT(ISNUMBER('+R.a('actp',m)+')),NOT(ISNUMBER('+R.a('tgt',m)+'))),"–",IF('+R.a('actp',m)+'<='+R.a('tgt',m)+',"'+ok+'","'+ng+'"))'; evR=av!=null&&pv!=null?(av<=pv?ok:ng):'–'; }
+    else if(sid==='pl'){ ev='IF(NOT(ISNUMBER('+R.a('pl',m)+')),"–",IF('+R.a('pl',m)+'>=0,"'+'✔ '+L('Lãi','이익')+'","'+'✖ '+L('Lỗ','손실')+'"))'; evR=av==null?'–':(av>=0?'✔ '+L('Lãi','이익'):'✖ '+L('Lỗ','손실')); }
+    else { var rc=xlCol(6)+r; ev='IF(NOT(ISNUMBER('+rc+')),"–",IF('+rc+'>=1,"'+ok+'","'+ng+'"))'; evR=rateR==null?'–':(rateR>=1?ok:ng); }
+    var e10=put(10,F(ev,evR),null,true); e10.alignment={horizontal:'center',vertical:'middle'};
+    r++;
+  });
+  var er='J'+(hr+1)+':J'+(r-1);
+  wo.addConditionalFormatting({ref:er,rules:[
+    {type:'expression',formulae:['ISNUMBER(SEARCH("✔",J'+(hr+1)+'))'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFE3F5E9'}},font:{color:{argb:'FF0F7B3A'},bold:true}}},
+    {type:'expression',formulae:['ISNUMBER(SEARCH("✖",J'+(hr+1)+'))'],style:{fill:{type:'pattern',pattern:'solid',bgColor:{argb:'FFFDE3E3'}},font:{color:{argb:'FFB42318'},bold:true}}} ]});
+  wo.addConditionalFormatting({ref:'F'+(hr+1)+':F'+(r-1)+' I'+(hr+1)+':I'+(r-1),rules:[
+    {type:'expression',formulae:['AND(ISNUMBER(F'+(hr+1)+'),F'+(hr+1)+'>=1)'],style:{font:{color:{argb:'FF0F7B3A'},bold:true}}},
+    {type:'expression',formulae:['AND(ISNUMBER(F'+(hr+1)+'),F'+(hr+1)+'<1)'],style:{font:{color:{argb:'FFD61F1F'},bold:true}}} ]});
+  // tiêu đề phần biểu đồ
+  r+=1; wo.mergeCells(r,2,r,10); var ct=wo.getCell(r,2); ct.value=L('Biểu đồ các chỉ số (liên kết số liệu các sheet)','지표 차트 (각 시트 데이터 연결)');
+  ct.font={name:FONT,size:13,bold:true,color:{argb:'FF172033'}}; ct.border={left:{style:'thick',color:{argb:'FFF26B1D'}},bottom:{style:'medium',color:{argb:'FF0D2C5A'}}}; ct.alignment={vertical:'middle',indent:1}; wo.getRow(r).height=24;
+  r+=2;
+  // lưới 2 cột: mỗi biểu đồ ~ 580 × 320 px
+  var total=OW.slice(1).reduce(function(a,b){ return a+b; },0), CWd=Math.floor((total-14)/2), CHh=320, RH=20, rowsPer=Math.ceil(CHh/RH)+1;
+  var colAt=function(x){ var acc=0, cc=0; while(cc<OW.length && acc+OW[cc]<=x){ acc+=OW[cc]; cc++; } return {col:cc, off:x-acc}; };
+  SPECS.forEach(function(sp,k){
+    var row0=r+Math.floor(k/2)*rowsPer, x=OW[0]+(k%2)*(CWd+14), p=colAt(x);
+    CH.push({ sheet:wo.id, xml:sp.xml, col:p.col, colOff:p.off, row:row0-1, w:CWd, h:CHh });
+  });
+  var endR=r+Math.ceil(SPECS.length/2)*rowsPer; for(var q=r;q<endR;q++) wo.getRow(q).height=15;
+  wo.pageSetup.printArea='A1:J'+endR;
+}
+async function xlShot(el, SC){
+  var cv = await html2canvas(el, { scale:SC, backgroundColor:'#ffffff', logging:false, useCORS:true });
+  return cv.toDataURL('image/png');
+}
+document.getElementById('btnXlsx').onclick = async function(){
+  var btn=this; if(btn.disabled) return; btn.disabled=true; var old=btn.innerHTML; btn.innerHTML='⏳ Excel…';
+  var SC=3, saved={};
+  try{
+    if(!window.ExcelJS) await xlLoad('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    if(!window.html2canvas) await xlLoad('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    toast(L('Đang tạo file Excel (giữ nguyên giao diện)…','Excel 생성 중…'));
+    // biểu đồ vẽ lại ở độ phân giải cao để ảnh sắc nét
+    Object.keys(charts).forEach(function(k){ var ch=charts[k]; saved[k]=ch.options.devicePixelRatio; ch.options.devicePixelRatio=SC; ch.options.animation=false; ch.resize(); ch.update('none'); });
+    await new Promise(function(r){ setTimeout(r,120); });
+    var FONT='Malgun Gothic', wb=new ExcelJS.Workbook(); wb.creator='ASSY Digital Portal';
+    var PS={orientation:'landscape', paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0, margins:{left:.3,right:.3,top:.4,bottom:.4,header:.2,footer:.2}};
+    var secs=document.querySelectorAll('#sections > .card'), first=document.querySelector('#sections table.kt');
+    var logoEl=document.querySelector('.assy-brandlogo img'), LOGO=logoEl&&/^data:image\/png/.test(logoEl.src)?wb.addImage({base64:logoEl.src,extension:'png'}):null;
+    var MLAB=function(q){ return q===0?(S.lang==='vi'?'12/2025':'2025.12'):(S.lang==='vi'?'T'+q:q+'월'); };
+    var sheetName=function(t){ return String(t).replace(/[\\\/\?\*\[\]:']/g,' ').replace(/\s+/g,' ').trim().slice(0,31).trim(); };
+    // sheet 1: Tổng quan (điền sau khi có địa chỉ ô của các mục)
+    var wo=wb.addWorksheet(sheetName(L('Tổng quan','개요')),{ views:[{showGridLines:false, zoomScale:90}], pageSetup:Object.assign({},PS), properties:{tabColor:{argb:'FFF26B1D'}} });
+    // cột: lấy đúng độ rộng các cột của bảng đầu tiên
+    var C0=2, widths=[], occ={}, ri=0;
+    Array.prototype.forEach.call(first.rows, function(tr){ var c=0; Array.prototype.forEach.call(tr.cells, function(td){ while(occ[ri+','+c]) c++; var a,b; for(a=0;a<(td.rowSpan||1);a++) for(b=0;b<(td.colSpan||1);b++) occ[(ri+a)+','+(c+b)]=1;
+      if((td.colSpan||1)===1) widths[c]=Math.max(widths[c]||0, td.getBoundingClientRect().width); c+=td.colSpan||1; }); ri++; });
+    var NC=widths.length, LAST=C0+NC-1, CH=[], REF={}, SPECS=[];
+    var TITLE=L('Các chỉ số chính Lắp Ráp','조립 주요 지표'), SUB=(S.lang==='vi'?'Lũy kế đến T'+S.cutoff:'누계 ~'+S.cutoff+'월')+'  ·  '+new Date().toLocaleDateString('vi-VN');
+    function newSheet(name, tab){
+      var w=wb.addWorksheet(sheetName(name),{ views:[{showGridLines:false, zoomScale:85}], pageSetup:Object.assign({},PS) });
+      w.getColumn(1).width=2; widths.forEach(function(px,c){ w.getColumn(C0+c).width=Math.max(3,((px||80)-5)/7); });
+      w.getRow(1).height=30; w.mergeCells(1,C0+2,1,LAST); var t0=w.getCell(1,C0+2);
+      t0.value=TITLE+'  ·  '+SUB; t0.font={name:FONT,size:15,bold:true,color:{argb:'FF0D2C5A'}}; t0.alignment={vertical:'middle'};
+      if(LOGO!=null) w.addImage(LOGO,{ tl:{col:C0-1,row:0.1}, ext:{width:150,height:34}, editAs:'oneCell' });
+      // hàng 2: nhãn tháng làm trục ngang cho biểu đồ (chữ trắng)
+      for(var q=0;q<13;q++){ var lc=w.getCell(2,C0+2+q); lc.value=MLAB(q); lc.font={name:FONT,size:6,color:{argb:'FFFFFFFF'}}; }
+      w.getRow(2).height=8; return w; }
+    for(var si=0; si<secs.length; si++){
+      var sec=secs[si], hd=sec.querySelector('.card-h'), h2=hd&&hd.querySelector('h2'), un=hd&&hd.querySelector('.unit');
+      var sid0=sec.id.replace(/^sec-/,''), ws=newSheet(('0'+(si+1)).slice(-2)+' '+SEC[sid0].ko+' '+SEC[sid0].vi), r=4;
+      // tiêu đề mục: vạch cam bên trái + chữ đậm, đơn vị bên phải
+      ws.getRow(r).height=26; ws.mergeCells(r,C0,r,C0+Math.min(6,NC-1));
+      var hc=ws.getCell(r,C0); hc.value=h2?h2.innerText.trim():''; hc.font={name:FONT,size:14,bold:true,color:{argb:'FF172033'}}; hc.alignment={vertical:'middle',indent:1};
+      hc.border={left:{style:'thick',color:{argb:'FFF26B1D'}}};
+      if(un){ ws.mergeCells(r,C0+7,r,LAST); var uc=ws.getCell(r,C0+7); uc.value=un.innerText.trim(); uc.font={name:FONT,size:9,color:{argb:'FF6B7690'}}; uc.alignment={horizontal:'right',vertical:'middle'}; }
+      for(var c=C0;c<=LAST;c++){ var x=ws.getCell(r,c); x.border=Object.assign({},x.border||{},{bottom:{style:'medium',color:{argb:'FF0D2C5A'}}}); }
+      r+=2;
+      var sid=sec.id.replace(/^sec-/,''), tbl=sec.querySelector('table.kt'), dtb=sec.querySelector('table.dt'), MM=null;
+      if(tbl){ var tb0=r+tbl.tHead.rows.length; r=xlTable(ws,tbl,r,C0,FONT);
+        MM={ row:{}, col:function(i){ return xlCol(C0+2+i); }, cum:xlCol(C0+15), ref:REF };
+        SEC[sid].rows.forEach(function(rw,ix){ MM.row[rw.id]=tb0+ix; }); }
+      else if(dtb){ var tb1=r+dtb.tHead.rows.length; r=xlTable(ws,dtb,r,C0,FONT);
+        MM={ row:{}, col:function(i){ return xlCol(C0+2+i); }, cum:xlCol(C0+1), ref:REF };
+        ['base','amt','actp','tgt','res','self','rew','fbp','rma','dis','etc'].forEach(function(k,ix){ MM.row[k]=tb1+ix; }); }
+      if(MM){ Object.keys(MM.row).forEach(function(k){ for(var q=1;q<=12;q++) if(!isVisible(q)) ws.getCell(MM.col(q)+MM.row[k]).value=null; });   // tháng chưa tới: để trống
+        REF[sid]=(function(M,SN){ var P="'"+SN+"'!"; return { a:function(rid,i){ return P+M.col(i)+M.row[rid]; }, cum:function(rid){ return P+M.cum+M.row[rid]; }, M:M }; })(MM, ws.name);
+        try{ if(sid==='fc') xlFormulasFC(ws,MM); else xlFormulas(ws,sid,MM); }catch(e){ console.warn('formula',sid,e); } }
+      var lg=sec.querySelector('.legend-inline');
+      if(lg){ var parts=[]; Array.prototype.forEach.call(lg.children,function(sp){ var b=getComputedStyle(sp,'::before'), col=xlARGB(b.backgroundColor)||xlARGB(b.color)||'FFDDE3EC';
+          parts.push({text:'■ ',font:{name:FONT,size:10,color:{argb:col}}}); parts.push({text:sp.innerText.trim()+'     ',font:{name:FONT,size:8.5,color:{argb:'FF6B7690'}}}); });
+        ws.mergeCells(r,C0,r,LAST); ws.getCell(r,C0).value={richText:parts}; ws.getRow(r).height=16; r++; }
+      r++;
+      var vis=sec.querySelector('.vis');
+      if(vis && vis.offsetHeight){
+        var cb=vis.querySelector('.chartbox'), sd=vis.querySelector('.side'), TW=widths.reduce(function(a,b){ return a+(b||80); },0), GAP=14;
+        // ô tóm tắt nằm gọn trong 2 cột cuối (Lũy kế + Ghi chú); biểu đồ kéo từ mép trái bảng tới đúng đầu cột Lũy kế
+        var PC=NC-2, SW=sd&&sd.offsetWidth?(widths[NC-2]||96)+(widths[NC-1]||130)-GAP:0, SH0=SW?Math.round(sd.offsetHeight*SW/sd.offsetWidth):0;
+        var W=SW?widths.slice(0,PC).reduce(function(a,b){ return a+(b||80); },0):TW, Hh=Math.max(cb?cb.offsetHeight:vis.offsetHeight, SH0);
+        var rows=Math.ceil(Hh/20); for(var k=0;k<rows;k++) ws.getRow(r+k).height=15;
+        var spec=MM?xlChartSpec(sid,MM,ws.name):null;
+        if(spec && !(sid==='fc' && fcView.mode==='day')){ var cx=xlChartXml(spec); CH.push({ sheet:ws.id, xml:cx, col:C0-1, row:r-1, w:W, h:Hh, to:{ col:C0-1+(SW?PC:NC), row:r-1+Math.ceil(Hh/20) } }); SPECS.push({sid:sid, xml:cx}); }
+        else { var img0=await xlShot(cb||vis,SC), id0=wb.addImage({base64:img0,extension:'png'}); ws.addImage(id0,{ tl:{col:C0-1,row:r-1}, ext:{width:W,height:Hh}, editAs:'oneCell' }); }
+        if(SW){   // ô tóm tắt bên phải biểu đồ: ảnh chụp nét, mép phải thẳng mép phải bảng
+          var img=await xlShot(sd,SC), id=wb.addImage({base64:img,extension:'png'});
+          ws.addImage(id,{ tl:{col:C0-1+PC+GAP/(widths[PC]||96),row:r-1}, ext:{width:SW,height:SH0}, editAs:'oneCell' }); }
+        r+=rows;
+      }
+      r+=2;
+      ws.pageSetup.printArea='A1:'+ws.getColumn(LAST).letter+(r);
+    }
+    xlOverview(wo, REF, SPECS, CH, LOGO, FONT, TITLE, SUB);
+    // sheet số liệu tháng
+    var raw = [['ym','planQty','actQty','defQty','planValue(VND)','actValue(VND)','prodValue_file(VND)','matCost(VND)','fc_base_제품비(KRW)','fc_total(KRW)','fc_자공정','fc_후공정','fc_유저불량','fc_해체반입','fc_재작업','fc_기타','y_투입','y_양품','y_자공정','y_RMA','y_기능']];
+    Object.keys(S.data.months).sort().forEach(function(k){ var m=S.data.months[k]; raw.push([+k, m.planQty||0, m.actQty||0, m.defQty||0, Math.round(m.planValue||0), Math.round(m.actValueB||0), Math.round(m.aValue||0), Math.round(m.aMat||0)].concat(['fcBase','fcTotal','fcSelf','fcPost','fcUser','fcDis','fcRework','fcEtc','yIn','yGood','ySelf','yRma','yFn'].map(function(f){ return m[f]==null?'':Math.round(m[f]); }))); });
+    var wr=wb.addWorksheet('Data_thang',{views:[{state:'frozen',ySplit:1}]}); raw.forEach(function(row){ wr.addRow(row); });
+    wr.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}}; wr.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0D2C5A'}};
+    wr.columns.forEach(function(c,i){ c.width=i?16:9; if(i) c.numFmt='#,##0'; });
+    var buf=await wb.xlsx.writeBuffer();
+    try{ buf=await xlInjectCharts(buf, CH); }catch(e){ console.warn('chart',e); toast(L('Không chèn được biểu đồ Excel: ','차트 삽입 실패: ')+e.message); }
+    var blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='Cac_chi_so_chinh_Lap_Rap_'+new Date().toISOString().slice(0,10)+'.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+    toast(L('Đã xuất Excel','Excel 저장 완료'));
+  }catch(err){ console.error(err); toast(L('Lỗi xuất Excel: ','Excel 오류: ')+err.message); }
+  finally{
+    Object.keys(charts).forEach(function(k){ var ch=charts[k]; ch.options.devicePixelRatio=saved[k]; ch.resize(); ch.update('none'); });
+    btn.disabled=false; btn.innerHTML=old;
+  }
 };
 
 window.addEventListener('resize', function(){ Object.keys(charts).forEach(function(k){ charts[k].resize(); }); });
