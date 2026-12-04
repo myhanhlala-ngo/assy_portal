@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo Chi phí cố định Lắp ráp | 조립 고정비 보고</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&amp;family=Be+Vietnam+Pro:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --navy:#14284b; --navy-2:#1f3a68; --navy-soft:#e8edf5;
+  --bg:#eef1f6; --card:#ffffff; --line:#dbe1ea; --line-2:#eef1f6;
+  --text:#1b2433; --text-2:#5b6576; --text-3:#8a93a3;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --good:#0a8a3a; --good-bg:#e6f5ec; --warn:#b26b00; --warn-bg:#fff4dc; --bad:#c62828; --bad-bg:#fdeaea;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro','Noto Sans KR',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.55}
+.ko{font-family:'Noto Sans KR',sans-serif}
+.wrap{max-width:none;margin:0 auto;padding:24px clamp(16px,2.5vw,48px)}
+
+/* ===== Header ===== */
+.top{background:var(--navy);color:#fff;border-radius:6px 6px 0 0;padding:22px 28px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
+.top .tag{display:inline-block;font-size:11px;letter-spacing:.12em;background:rgba(255,255,255,.12);padding:3px 10px;border-radius:2px;margin-bottom:10px}
+.top h1{font-size:26px;font-weight:800;letter-spacing:-.01em}
+.top h1 .ko{font-weight:500;font-size:18px;opacity:.75;margin-left:10px}
+.top .meta{font-size:12.5px;opacity:.8;margin-top:6px}
+.approve{display:grid;grid-template-columns:28px repeat(3,78px);border:1px solid rgba(255,255,255,.35);background:#fff;color:var(--text);font-size:11.5px;flex-shrink:0}
+.approve div{border-left:1px solid var(--line);text-align:center}
+.approve .lbl{grid-row:span 2;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;background:var(--navy-soft);font-weight:700;border-left:none;letter-spacing:.3em}
+.approve .h{background:var(--navy-soft);padding:4px 0;font-weight:600;border-bottom:1px solid var(--line)}
+.approve .s{height:52px}
+.strip{background:var(--navy-2);color:#cfd8e8;font-size:12px;padding:8px 28px;display:flex;gap:28px;flex-wrap:wrap;border-radius:0 0 6px 6px}
+.strip b{color:#fff;font-weight:600}
+
+/* ===== Sections ===== */
+.sec{margin-top:22px}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sec-h .no{background:var(--navy);color:#fff;font-weight:700;font-size:12px;width:26px;height:26px;display:grid;place-items:center;border-radius:3px}
+.sec-h h2{font-size:17px;font-weight:700}
+.sec-h h2 .ko{font-size:13px;color:var(--text-3);font-weight:500;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+.card h3{font-size:14px;font-weight:700;margin-bottom:2px}
+.card .sub{font-size:12px;color:var(--text-2);margin-bottom:12px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:1.55fr 1fr}
+.g2e{grid-template-columns:1fr 1fr}
+@media(max-width:1000px){.g4{grid-template-columns:repeat(2,1fr)}.g2,.g2e{grid-template-columns:1fr}.top{flex-direction:column}}
+
+/* ===== KPI tiles ===== */
+.kpi{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:6px;padding:16px 18px}
+.kpi .k{font-size:12px;color:var(--text-2);font-weight:600}
+.kpi .k .ko{font-weight:400;color:var(--text-3)}
+.kpi .v{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px;color:var(--text)}
+.kpi .v small{font-size:14px;font-weight:600;color:var(--text-2);margin-left:4px}
+.kpi .d{font-size:12px;color:var(--text-2)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px}
+.pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.good{background:var(--good-bg);color:var(--good)} .pill.warn{background:var(--warn-bg);color:var(--warn)}
+
+/* ===== Summary box ===== */
+.summary{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:6px;padding:16px 22px}
+.summary h3{font-size:14px;margin-bottom:8px;color:var(--navy)}
+.summary ul{list-style:none;display:grid;gap:7px}
+.summary li{padding-left:18px;position:relative}
+.summary li:before{content:"";position:absolute;left:2px;top:8px;width:7px;height:7px;background:var(--navy);border-radius:1px}
+.summary b{color:var(--navy)}
+.summary .neg{color:var(--bad);font-weight:700}
+.summary .pos{color:var(--good);font-weight:700}
+
+/* ===== Charts ===== */
+.chart{position:relative;height:360px}
+.chart.sm{height:250px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--text-2);margin-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.legend i.ln{height:3px;border-radius:2px;width:16px}
+.legend i.dash{height:0;border-top:2px dashed var(--text-2);width:16px;border-radius:0}
+
+/* ===== Structure bar ===== */
+.struct{display:flex;height:34px;border-radius:4px;overflow:hidden;gap:2px;background:#fff;margin:8px 0 14px}
+.struct div{height:100%}
+.st-list{display:grid;gap:9px}
+.st-row{display:grid;grid-template-columns:14px 1fr auto auto;gap:10px;align-items:center;font-size:13px}
+.st-row i{width:12px;height:12px;border-radius:2px}
+.st-row .val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.st-row .pct{color:var(--text-2);width:52px;text-align:right;font-variant-numeric:tabular-nums}
+
+/* ===== Table ===== */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{background:var(--navy);color:#fff;font-weight:600;padding:8px 8px;text-align:center;white-space:nowrap;border-right:1px solid rgba(255,255,255,.12)}
+th .ko{font-weight:400;opacity:.7;font-size:11px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td.l{text-align:left;font-weight:600;color:var(--text)}
+td.l.ind{padding-left:24px;font-weight:400;color:var(--text-2)}
+td.l .ko{color:var(--text-3);font-weight:400;font-size:11.5px;margin-left:4px}
+tr.tot td{background:var(--navy-soft);font-weight:800;border-top:2px solid var(--navy)}
+tr.ratio td{background:#fafbfd;color:var(--text-2);font-style:italic}
+td.cum{background:#f4f6fa;font-weight:700}
+td.m10{color:var(--text-3)}
+td.hi{color:var(--bad);font-weight:700}
+td.lo{color:var(--good);font-weight:700}
+.note{font-size:11.5px;color:var(--text-3);margin-top:8px}
+
+/* ===== Target vs actual ===== */
+.tvx td.l{width:220px}
+.bar-in{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.mini{width:56px;height:7px;background:var(--line-2);border-radius:4px;overflow:hidden;position:relative}
+.mini b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+
+/* ===== Actions ===== */
+.act{display:grid;gap:10px}
+.act-item{display:grid;grid-template-columns:34px 1fr 140px 110px;gap:14px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:5px;background:#fff}
+.act-item .n{background:var(--navy);color:#fff;font-weight:800;width:30px;height:30px;border-radius:3px;display:grid;place-items:center}
+.act-item h4{font-size:13.5px;margin-bottom:2px}
+.act-item p{font-size:12.5px;color:var(--text-2)}
+.act-item .o{font-size:12px;color:var(--text-2)} .act-item .o b{display:block;color:var(--text);font-size:12.5px}
+.prio{font-size:11px;font-weight:700;padding:3px 8px;border-radius:3px;text-align:center}
+.prio.h{background:var(--bad-bg);color:var(--bad)} .prio.m{background:var(--warn-bg);color:var(--warn)}
+@media(max-width:800px){.act-item{grid-template-columns:34px 1fr}}
+
+.foot{margin-top:24px;padding:14px 0;border-top:1px solid var(--line);font-size:11.5px;color:var(--text-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.tabs{display:flex;gap:4px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:5px 12px;font-size:12px;font-family:inherit;cursor:pointer;border-radius:3px;color:var(--text-2)}
+.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+
+@media print{
+  body{background:#fff}.wrap{padding:0;max-width:none}
+  .sec{break-inside:avoid}.tabs{display:none}
+  .top,.strip,th,.sec-h .no,.act-item .n{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+table.vpp{font-size:11.5px}
+table.vpp td,table.vpp th{padding:6px 5px}
+table.vpp td.l .ko{display:block;margin-left:0;font-size:10.5px}
+tr.grp td{background:var(--navy-soft);font-weight:800;text-align:left;color:var(--navy)}
+.unit{text-align:right;font-size:12px;color:var(--text-2);margin:-4px 0 8px;font-weight:600}
+.unit .ko{font-weight:500}
+table.det,table.vpp{table-layout:fixed;min-width:1680px}
+table.det .c-name{width:200px} table.det .c-cum{width:140px} table.det .c-pct{width:100px}
+table.det{font-size:12px} table.det td{padding:8px 8px!important} table.det td.l{padding-left:12px!important} table.det td.l.ind,table.lab td.l{padding-left:24px!important}
+table.lab tr.sub td.l{font-weight:400;color:var(--text-2);padding-left:28px}
+table.lab tr.pct td{background:#fafbfd;font-weight:700}
+table.lab tr.grp2 td{background:var(--navy-soft);font-weight:800;color:var(--navy);text-align:left}
+table.vpp .c-name{width:200px} table.vpp .c-cum{width:150px} table.vpp .c-pct{width:100px}
+table.vpp td{padding:6px 12px 6px 6px} table.vpp td.l{padding-left:12px}
+table.det th,table.vpp th{text-align:right;padding-right:12px}
+table.det th:first-child,table.vpp th:first-child{text-align:left;padding-left:12px}
+table.det td{padding:8px 12px}
+table.det td.l{padding-left:12px} table.det td.l.ind{padding-left:28px}
+table.det td.cum,table.vpp td.cum{border-left:1px solid var(--line)}
+table.det tbody tr:hover td,table.vpp tbody tr:hover td{background:#f5f8fd}
+table.elec tr.mom td{background:#fafbfd;color:var(--text-2);font-style:italic}
+.up{color:var(--bad)!important;font-weight:600} .dn{color:var(--good)!important;font-weight:600}
+.g5{grid-template-columns:repeat(5,1fr)}
+@media(max-width:1100px){.g5{grid-template-columns:repeat(2,1fr)}}
+.kpi2{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.kpi2 .k{font-size:13px;color:var(--text-2)}
+.kpi2 .k .ko{color:var(--text-3);font-size:11.5px}
+.kpi2 .v{font-size:26px;font-weight:800;letter-spacing:-.01em;margin:8px 0 6px;color:var(--text);font-variant-numeric:tabular-nums}
+.kpi2 .v u{font-size:20px;text-decoration:underline;text-underline-offset:3px}
+.kpi2 .d{font-size:12.5px;color:var(--text-2)}
+.kh-th{}
+table th{background:#dde5f2;color:var(--navy);border-right:1px solid #c5d0e3;border-bottom:2px solid var(--navy);font-weight:700}
+table th .ko{color:var(--text-2);opacity:1}
+table th.mth{text-align:center!important;padding-left:4px!important;padding-right:4px!important;font-family:'Noto Sans KR',sans-serif;font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:22px;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:2px solid var(--navy)}
+.pt{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;color:var(--text)}
+.pt .ko{font-weight:800;font-size:19px;color:var(--text)}
+.pbar{width:5px;height:24px;background:#f47230;border-radius:2px}
+.pno{background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:3px 7px;border-radius:3px}
+.pu{font-size:12px;color:var(--text-2)}
+.pb{padding:18px 22px 22px}
+.pb .kpi2{background:#f8fafd}
+.pgrid{display:grid;grid-template-columns:1fr 320px;gap:16px;margin-top:16px}
+@media(max-width:1100px){.pgrid{grid-template-columns:1fr}}
+.subc{border:1px solid var(--line);border-radius:6px;padding:14px 18px}
+.subc-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.subc-h h3{font-size:15px;font-weight:700}.subc-h h3 .ko{font-weight:700}
+.subc .legend{margin:0}
+.side{border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:6px;padding:14px 16px}
+.sd-t{font-size:13px;font-weight:700;margin-bottom:10px}
+.sd-big{display:flex;align-items:baseline;gap:6px;margin-bottom:12px}
+.sd-big b{background:#ffe14d;padding:3px 8px;font-size:20px;font-weight:800;border-radius:2px;font-variant-numeric:tabular-nums}
+.sd-big small{font-size:12px;color:var(--text-2)}
+.sd-rows div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:12.5px;color:var(--text-2)}
+.sd-rows div b{color:var(--text);font-variant-numeric:tabular-nums;text-align:right}
+.sd-rows div b.r{color:var(--bad)} .sd-rows div b.g{color:var(--good)}
+.sd-note{background:#f3f5f9;border-radius:4px;padding:8px 10px;margin-top:8px;font-size:12px;color:var(--text)}
+
+/* ===== Toolbar ===== */
+.tbar{position:sticky;top:0;z-index:50;background:rgba(238,241,246,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.tbar-in{max-width:none;margin:0 auto;padding:8px clamp(16px,2.5vw,48px)}
+.tb-row,.rb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rb{display:none;margin-top:8px;padding:6px 8px;background:#fff;border:1px solid var(--line);border-radius:8px}
+body.editing .rb{display:flex}
+.tb-btn,.dd-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid #c9d1de;background:#fff;border-radius:8px;font:600 13px 'Be Vietnam Pro',sans-serif;color:var(--text);cursor:pointer;line-height:1.15;text-align:left}
+.tb-btn small,.dd-btn small,.dd-menu small{display:block;font-weight:400;font-size:10.5px;color:var(--text-3)}
+.dd-btn span small{display:inline;margin-left:4px}
+.tb-btn:hover,.dd-btn:hover{border-color:var(--navy-2);background:#f6f8fc}
+.tb-btn .ic,.dd-btn .ic{font-size:16px;width:18px;text-align:center}
+.tb-btn.edit{background:#f7b500;border-color:#e0a400}.tb-btn.edit small{color:#6b4e00}
+.tb-btn.edit.on{background:#14284b;color:#fff;border-color:#14284b}.tb-btn.edit.on small{color:#cfd8e8}
+.tb-btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dd{position:relative}
+.dd-btn .chev{font-style:normal;color:var(--text-2);margin-left:6px}
+.dd-btn.sm{height:34px;font-size:12.5px}
+.dd-menu{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:300px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(20,40,75,.16);padding:6px;z-index:60}
+.dd.open .dd-menu{display:block}
+.dd.open .dd-btn{border-color:var(--navy);box-shadow:0 0 0 2px rgba(20,40,75,.12)}
+.dd-g{font-size:11px;font-weight:700;color:var(--text-3);letter-spacing:.04em;padding:8px 10px 4px;text-transform:uppercase}
+.dd-menu button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border:0;background:none;padding:8px 10px;border-radius:6px;font:500 13px 'Be Vietnam Pro',sans-serif;color:var(--text);cursor:pointer;text-align:left}
+.dd-menu button:hover{background:#e6ebf7}
+.dd-menu button em{font-style:normal;font-size:11px;color:var(--text-3);font-weight:600}
+.tb-sp{flex:1}
+.tb-stat{font-size:12px;color:var(--text-2)}
+.rb select{height:32px;border:1px solid #c9d1de;border-radius:6px;padding:0 6px;font:13px 'Be Vietnam Pro',sans-serif;background:#fff}
+#rbFont{width:130px}#rbSize{width:58px}
+.rb .dd-btn small{display:none}.rb .dd-btn{padding:0 10px}.rb{gap:4px}
+.rb-b,.rb-c{height:32px;min-width:32px;border:1px solid transparent;background:none;border-radius:6px;cursor:pointer;font:14px 'Be Vietnam Pro',sans-serif;color:var(--text);position:relative;padding:0 6px}
+.rb-b:hover,.rb-c:hover{background:#eef2f8;border-color:#d4dbe7}
+.rb-b.on{background:#dde5f2;border-color:#b8c5dc}
+.rb-b sup{font-size:8px}.rb-b.sm{font-size:11px}.rb-b.g{color:var(--good);font-weight:700}
+.rb-b.sum{border-color:#c9d1de;font-weight:700;padding:0 12px}
+.rb-split{display:inline-flex}.rb-c{min-width:18px;padding:0 2px;font-size:10px}
+.cbar{position:absolute;left:7px;right:7px;bottom:4px;height:4px;border-radius:1px}
+.rb-sep{width:1px;height:24px;background:var(--line);margin:0 2px}
+body.editing table td,body.editing table th{cursor:cell}
+body.editing table td:focus,body.editing table th:focus{outline:2px solid var(--s1);outline-offset:-2px}
+td.sel,th.sel{box-shadow:inset 0 0 0 9999px rgba(37,125,224,.14)!important}
+#toastBox{position:fixed;right:20px;bottom:20px;z-index:90;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--navy);color:#fff;padding:10px 16px;border-radius:6px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:460px;transition:opacity .4s}
+.toast.err{background:var(--bad)}.toast.out{opacity:0}
+#modal{display:none;position:fixed;inset:0;background:rgba(15,25,45,.45);z-index:95;align-items:center;justify-content:center}
+#modal.show{display:flex}
+.m-box{background:#fff;border-radius:10px;padding:22px 24px;width:min(620px,92vw);max-height:80vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.m-box h3{font-size:17px;margin-bottom:8px}.m-box .mm{font-size:13px;color:var(--text-2);margin-bottom:12px}
+.m-in{height:38px;border:1px solid #c9d1de;border-radius:6px;padding:0 10px;font:13px 'Be Vietnam Pro',sans-serif;width:100%}
+.m-act{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.ver-list{display:grid;gap:6px}.ver{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+.ver span{display:block;font-size:12px;color:var(--text-2)}.ver .tb-btn{height:32px;margin-left:6px}
+@media print{.tbar,#toastBox,#modal{display:none!important}.panel{break-inside:auto}}
+
+/* ===== KPI band (sample style) ===== */
+.kpi-panel .pb{padding:16px}
+.kband{background:#14284b;border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:1300px){.kband{grid-template-columns:repeat(3,1fr)}}@media(max-width:800px){.kband{grid-template-columns:1fr}}
+.kc{--k:#0f8a8a;--kb:#e3f3f3;background:#fff;border-radius:8px;border-top:4px solid var(--k);padding:14px 16px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.kc-teal{--k:#0f8a8a;--kb:#e2f4f3}.kc-amber{--k:#c8860d;--kb:#fdf3dc}.kc-red{--k:#d32f2f;--kb:#fde8e8}.kc-orange{--k:#e8590c;--kb:#fdebdf}.kc-blue{--k:#1f6fd1;--kb:#e5eefb}
+.kc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.kc-ko{font-family:'Noto Sans KR',sans-serif;font-weight:800;font-size:13.5px;color:var(--text);letter-spacing:.01em}
+.kc-vn{font-size:12.5px;font-style:italic;color:var(--k);margin-top:1px}
+.kc-ic{width:30px;height:30px;border-radius:6px;background:var(--kb);display:grid;place-items:center;flex-shrink:0}
+.kc-ic svg{width:17px;height:17px;fill:none;stroke:var(--k);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kc-v{font-size:27px;font-weight:800;color:var(--k);letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-v small{font-size:14px;font-weight:700;margin-left:4px;color:var(--k)}
+.kc-bar{height:4px;background:#e6eaf0;border-radius:2px;overflow:hidden}.kc-bar i{display:block;height:100%;background:var(--k);border-radius:2px}
+.kc-l1{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--text);margin-top:2px}.kc-l1 b{font-weight:800}
+.kc-d{font-weight:800;white-space:nowrap}.kc-d.dn{color:var(--good)}.kc-d.up{color:var(--bad)}
+.kc-l2{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text-2)}.kc-dn{color:var(--text-3);white-space:nowrap}
+.kc-go{margin-top:4px;align-self:flex-start;border:0;background:none;padding:0;font:700 12px 'Noto Sans KR',sans-serif;color:var(--text);cursor:pointer}
+.kc-go em{font-family:'Be Vietnam Pro',sans-serif;color:var(--k);font-weight:600}.kc-go:hover em{text-decoration:underline}
+
+/* ===== Stronger frames & polish ===== */
+body{background:#e9edf3}
+.panel{border:2px solid #9fb0c8;border-radius:10px;box-shadow:0 2px 0 rgba(20,40,75,.06),0 8px 24px rgba(20,40,75,.06);margin-top:26px}
+.ph{background:linear-gradient(180deg,#fbfcfe,#f2f5fa);border-bottom:3px solid var(--navy);padding:14px 22px}
+.pt{font-size:19px}.pbar{width:6px;height:26px}
+.subc{border:1.5px solid #c3cddc;border-radius:8px}
+.side{border:1.5px solid #c3cddc;border-top:4px solid var(--navy);border-radius:8px}
+.tbl-wrap{border:1.5px solid #c3cddc;border-radius:8px;overflow-x:auto}
+.tbl-wrap table th{border-bottom:2px solid var(--navy)}
+.tbl-wrap table tr:last-child td{border-bottom:0}
+header .top{border-radius:10px 10px 0 0}header .strip{border-radius:0 0 10px 10px}
+.act-item{border:1.5px solid #c3cddc}
+.note{margin-top:8px}
+
+/* ===== Language & currency ===== */
+header .top{align-items:center}
+.hctl{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.langbox{background:#fff;border-radius:8px;padding:8px 12px 9px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.lb-t{font-size:11px;font-weight:800;color:#6b7686;letter-spacing:.06em;margin-bottom:5px}
+.lb-f{display:flex;gap:8px}
+.lang-b{width:36px;height:26px;padding:2px;border:2px solid transparent;border-radius:4px;background:none;cursor:pointer;display:grid;place-items:center;opacity:.55;transition:.15s}
+.lang-b svg{width:28px;height:19px;display:block;box-shadow:0 0 0 1px #d0d6e0}
+.lang-b:hover{opacity:1}.lang-b.on{opacity:1;border-color:#1f6fd1;background:#e5eefb}
+.curbox{display:flex;flex-direction:column;align-items:center;gap:4px}
+.cur-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:2px solid #2fd17a;border-radius:8px;background:#0f6b3d;color:#fff;font:800 15px 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.cur-btn:hover{background:#12804a}.cur-ic{font-size:17px}
+body.cur-krw .cur-btn{background:#1f3a68;border-color:#7fb2ff}
+.rate-t{border:0;background:none;color:#cfe0ff;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body.editing .hctl{opacity:.45;pointer-events:none}
+body.lang-ko .ko{display:none}
+body.lang-ko .pt .ko,body.lang-ko .subc-h h3 .ko{display:inline}
+body.lang-ko .pt .pvn,body.lang-ko .pt .psep,body.lang-ko .subc-h h3 .pvn,body.lang-ko .subc-h h3 .psep{display:none}
+body.lang-ko .kc-go em,body.lang-ko .kc-go .ksep{display:none}
+@media print{.hctl{display:none}}
+body.editing td.fx{background:#f3f5f9!important;cursor:not-allowed;color:#5b6576}
+body.editing td.fx.cum{background:#eef1f6!important}
+@media(min-width:2200px){.wrap,.tbar-in{max-width:2400px}}
+</style>
+</head>
+<body class="">
+<script id="assy-sync-engine">
+/* ===== ASSY CLOUD SYNC · Đồng bộ dữ liệu chung qua Cloudflare D1 (/api/sync/<app>) =====
+   Dùng chung cho các ứng dụng trong ASSY Portal. Xem: công khai. Ghi: cần mật khẩu sửa (dùng chung với Báo cáo nhân lực).
+   Mỗi ứng dụng gọi AssySync.attach({...}) để khai báo dữ liệu nào cần đồng bộ. */
+(function () {
+  if (window.AssySync) return;
+  var REMOTE = window.ASSY_SYNC_REMOTE || 'https://assy-portal.pages.dev';   /* máy chủ dữ liệu chung (dự án tổng ASSY Portal) */
+  var H = location.hostname;
+  var SAME = /^https?:$/.test(location.protocol) && (H === 'assy-portal.pages.dev' || /\.assy-portal\.pages\.dev$/.test(H) || H === 'localhost' || H === '127.0.0.1');
+  var BASE = SAME ? '' : REMOTE;
+  var LS_TOKEN = 'dailyhc.token', LS_BY = 'cloud_sync_by';
+  var POLL_MS = 10000, DIFF_MS = 3000, CHUNK_ITEMS = 20, CHUNK_CHARS = 2500000;
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function authHeaders(h) { var t = lsGet(LS_TOKEN); h = h || {}; if (t) h['x-hc-token'] = t; return h; }
+  function fmt(d) { function p(n) { return String(n).padStart(2, '0'); } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+
+  /* ---------- giao diện: huy hiệu + hộp đăng nhập ---------- */
+  ['assy-sync-css'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+  [].slice.call(document.querySelectorAll('.assy-sybadge,.assy-login-ov')).forEach(function (e) { e.remove(); });
+  var css = document.createElement('style');
+  css.id = 'assy-sync-css';
+  css.textContent = '.assy-sybadge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font:700 12px/1.25 "Segoe UI",system-ui,sans-serif;' +
+    'border:1px solid #cbd5e1;background:#f8fafc;color:#334155;cursor:pointer;white-space:nowrap;vertical-align:middle;margin:0 6px;box-shadow:0 1px 2px rgba(15,23,42,.06)}' +
+    '.assy-sybadge i{width:8px;height:8px;border-radius:50%;background:#94a3b8;display:inline-block;flex:none}' +
+    '.assy-sybadge small{font-weight:600;opacity:.75}' +
+    '.assy-sybadge.float{position:fixed;left:12px;bottom:12px;z-index:2147483000;margin:0}' +
+    '.assy-sybadge[data-s=ok]{background:#e6f6ee;border-color:#1f9d6b;color:#0d6b45}.assy-sybadge[data-s=ok] i{background:#16a34a}' +
+    '.assy-sybadge[data-s=view]{background:#eef6ff;border-color:#60a5fa;color:#1e3a8a}.assy-sybadge[data-s=view] i{background:#3b82f6}' +
+    '.assy-sybadge[data-s=busy]{background:#eff6ff;border-color:#2563eb;color:#1e40af}.assy-sybadge[data-s=busy] i{background:#2563eb;animation:assysyp 1s infinite}' +
+    '.assy-sybadge[data-s=err]{background:#fef2f2;border-color:#dc2626;color:#991b1b}.assy-sybadge[data-s=err] i{background:#dc2626}' +
+    '.assy-sybadge[data-s=login],.assy-sybadge[data-s=seed],.assy-sybadge[data-s=ro]{background:#fff7ed;border-color:#ea580c;color:#9a3412}.assy-sybadge[data-s=login] i,.assy-sybadge[data-s=seed] i,.assy-sybadge[data-s=ro] i{background:#ea580c}' +
+    '@keyframes assysyp{50%{opacity:.25}}@media print{.assy-sybadge{display:none!important}}' +
+    '.assy-login-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483600;display:flex;align-items:center;justify-content:center;font:14px/1.45 "Segoe UI",system-ui,sans-serif}' +
+    '.assy-login-ov form{background:#fff;color:#0f172a;border-radius:14px;padding:22px 22px 18px;width:min(360px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}' +
+    '.assy-login-ov h3{margin:0 0 4px;font-size:16px}.assy-login-ov p{margin:0 0 12px;color:#475569;font-size:12.5px}' +
+    '.assy-login-ov input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}' +
+    '.assy-login-ov .er{color:#dc2626;font-size:12px;min-height:18px;margin-top:6px}' +
+    '.assy-login-ov .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}' +
+    '.assy-login-ov button{padding:8px 14px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}' +
+    '.assy-login-ov button.pri{background:#1e3a8a;border-color:#1e3a8a;color:#fff}';
+  document.head.appendChild(css);
+
+  var lastGesture = 0;
+  ['pointerdown', 'keydown', 'drop', 'paste', 'change', 'input'].forEach(function (ev) { document.addEventListener(ev, function () { lastGesture = Date.now(); }, true); });
+  var loginWait = null, canceledAt = 0;
+  /* force=true: luôn hiện hộp đăng nhập · force=false: không hỏi lại nếu vừa bấm Hủy trong 5 phút */
+  function login(force, why) {
+    if (loginWait) return loginWait;
+    if (!force && Date.now() - canceledAt < 300000) return Promise.resolve(false);
+    loginWait = new Promise(function (done) {
+      var ov = document.createElement('div');
+      ov.className = 'assy-login-ov';
+      ov.innerHTML = '<form><h3>🔒 Đăng nhập để lưu dữ liệu · 로그인</h3><p>' + (why || 'Nhập mật khẩu sửa của ASSY Portal (dùng chung với Báo cáo nhân lực). Đăng nhập 1 lần dùng cho tất cả ứng dụng.') +
+        '</p><input type="password" autocomplete="current-password" placeholder="Mật khẩu / 비밀번호"><div class="er"></div><div class="bt"><button type="button" class="cc">Hủy · 취소</button><button type="submit" class="pri">Đăng nhập · 로그인</button></div></form>';
+      document.body.appendChild(ov);
+      var f = ov.querySelector('form'), inp = f.querySelector('input'), er = f.querySelector('.er');
+      setTimeout(function () { inp.focus(); }, 30);
+      function finish(ok) { ov.remove(); loginWait = null; if (!ok) canceledAt = Date.now(); done(ok); }
+      f.querySelector('.cc').onclick = function () { finish(false); };
+      f.onsubmit = function (e) {
+        e.preventDefault(); er.textContent = '';
+        fetch(BASE + '/api/hc/login', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: inp.value }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+          .then(function (x) {
+            if (x.r.ok && x.j.ok) {
+              if (x.j.role && x.j.role !== 'edit') { er.textContent = 'Mật khẩu này chỉ có quyền xem – không sửa được.'; inp.select(); return; }
+              if (x.j.token) lsSet(LS_TOKEN, x.j.token);
+              finish(true);
+            } else { er.textContent = 'Sai mật khẩu, thử lại · 비밀번호가 틀렸습니다'; inp.select(); }
+          })
+          .catch(function () { er.textContent = 'Không kết nối được máy chủ'; });
+      };
+    });
+    return loginWait;
+  }
+
+  /* ---------- bộ đồng bộ cho 1 ứng dụng ---------- */
+  function attach(spec) {
+    var API = BASE + '/api/sync/' + spec.app;
+    var maps = {}; (spec.maps || []).forEach(function (k) { maps[k] = 1; });
+    var skipTop = {}, skipIn = {};
+    (spec.skip || []).forEach(function (p) { var i = p.indexOf('.'); if (i < 0) skipTop[p] = 1; else (skipIn[p.slice(0, i)] = skipIn[p.slice(0, i)] || []).push(p.slice(i + 1)); });
+    var S = { base: {}, dirty: new Set(), ready: false, lastVer: 0, pushing: false, again: false, pushTimer: null, pollTimer: null,
+      deferRender: false, state: 'off', userDirty: false, ro: false, seeded: true, authBlocked: false, viewOnly: false, seedPending: false };
+
+    /* badge */
+    var badge = document.createElement('button');
+    badge.type = 'button'; badge.className = 'assy-sybadge';
+    function place() {
+      var a = spec.anchor && (typeof spec.anchor === 'function' ? spec.anchor() : document.querySelector(spec.anchor));
+      if (a && a.parentNode) { badge.classList.remove('float'); a.insertAdjacentElement(spec.anchorPos || 'afterend', badge); }
+      else { badge.classList.add('float'); document.body.appendChild(badge); }
+    }
+    place();
+    function show(s, vi, ko, title) {
+      S.state = s; badge.dataset.s = s;
+      badge.innerHTML = '<i></i><span>☁ ' + vi + '</span>' + (ko ? '<small>' + ko + '</small>' : '');
+      badge.title = title || '';
+    }
+    function showOk() {
+      if (S.ro) return show('ro', 'Đã đồng bộ ' + fmt(new Date()) + ' · chỉ xem', '읽기 전용', 'Mật khẩu hiện tại chỉ có quyền xem. Bấm để đăng nhập quyền sửa.');
+      if (S.authBlocked && S.userDirty && S.dirty.size) return show('login', 'Có thay đổi chưa lưu – bấm để đăng nhập', '로그인 필요', 'Thay đổi của bạn mới chỉ lưu trên máy này');
+      if (!S.seeded) return show('seed', 'Chưa có dữ liệu chung – bấm để đăng nhập & tải lên', '업로드 필요');
+      show(S.viewOnly ? 'view' : 'ok', 'Đã đồng bộ ' + fmt(new Date()), '동기화됨', 'Dữ liệu chung trên Cloudflare D1 · tự cập nhật mỗi ' + POLL_MS / 1000 + ' giây');
+    }
+    badge.onclick = function () {
+      if (S.state === 'err' && !S.ready) { start(); return; }
+      if (S.state === 'login' || S.state === 'seed' || S.state === 'ro' || S.state === 'view') {
+        login(true).then(function (ok) { if (ok) { S.ro = false; S.viewOnly = false; S.authBlocked = false; S.userDirty = true; S.seedPending = !S.seeded; push(true); } });
+        return;
+      }
+      poll(); if (S.dirty.size) push(true);
+    };
+
+    /* snapshot: đối tượng dữ liệu → { khóa: chuỗi JSON } */
+    function snapshot() {
+      var r = spec.root(), out = {};
+      if (!r || typeof r !== 'object') return out;
+      Object.keys(r).forEach(function (k) {
+        if (skipTop[k] || k.indexOf('__') === 0) return;
+        var v = r[k];
+        if (v === undefined || typeof v === 'function') return;
+        if (maps[k] && v && typeof v === 'object' && !Array.isArray(v)) {
+          Object.keys(v).forEach(function (c) { if (v[c] !== undefined) out[k + '/' + c] = JSON.stringify(v[c]); });
+        } else {
+          if (skipIn[k] && v && typeof v === 'object' && !Array.isArray(v)) { v = Object.assign({}, v); skipIn[k].forEach(function (f) { delete v[f]; }); }
+          out[k] = JSON.stringify(v);
+        }
+      });
+      if (spec.extra) { var x = spec.extra.get() || {}; Object.keys(x).forEach(function (k) { if (x[k] !== undefined) out['@' + k] = JSON.stringify(x[k]); }); }
+      return out;
+    }
+    function isChild(key) { var i = key.indexOf('/'); return i > 0 && !!maps[key.slice(0, i)]; }
+    function target(k) { return spec.target ? spec.target(k) : spec.root(); }
+    function apply(key, rec) {
+      var del = !!rec.del, val = rec.value;
+      if (key.charAt(0) === '@') { if (spec.extra) spec.extra.set(key.slice(1), del ? undefined : val); return; }
+      var i = key.indexOf('/');
+      if (i > 0 && maps[key.slice(0, i)]) {
+        var k = key.slice(0, i), c = key.slice(i + 1), t = target(k);
+        if (!t[k] || typeof t[k] !== 'object' || Array.isArray(t[k])) t[k] = {};
+        if (del) delete t[k][c]; else t[k][c] = val;
+        return;
+      }
+      var t2 = target(key);
+      if (del) { delete t2[key]; return; }
+      if (skipIn[key] && val && typeof val === 'object' && !Array.isArray(val) && t2[key] && typeof t2[key] === 'object') {
+        var keep = t2[key]; val = Object.assign({}, val);
+        skipIn[key].forEach(function (f) { if (f in keep) val[f] = keep[f]; });
+      }
+      t2[key] = val;
+    }
+    function editingNow() {
+      var a = document.activeElement;
+      if (spec.busy && spec.busy()) return true;
+      return !!(a && a !== document.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && !(spec.ignoreFocus && a.matches && a.matches(spec.ignoreFocus)));
+    }
+    function absorb() {
+      var cur = snapshot();
+      Object.keys(cur).forEach(function (k) { if (!S.dirty.has(k)) S.base[k] = cur[k]; });
+    }
+    function refreshUI(force) {
+      if (!force && editingNow()) { S.deferRender = true; return; }
+      S.deferRender = false;
+      try { spec.refresh(); } catch (e) { console.warn('[AssySync] refresh', e); }
+      absorb();
+    }
+    function markDirty() {
+      if (!S.ready) return;
+      var cur;
+      try { cur = snapshot(); } catch (e) { return; }
+      Object.keys(cur).forEach(function (k) { if (cur[k] !== S.base[k]) S.dirty.add(k); });
+      Object.keys(S.base).forEach(function (k) { if (!(k in cur)) S.dirty.add(k); });
+      return cur;
+    }
+
+    /* mạng */
+    function getJSON(qs) {
+      return fetch(API + qs, { cache: 'no-store', credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+    }
+    function post(items) {
+      return fetch(API, { method: 'POST', credentials: 'same-origin', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ by: lsGet(LS_BY), items: items }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, j: j }; }); });
+    }
+
+    /* đẩy thay đổi lên */
+    function schedulePush(ms) { if (!S.ready) return; clearTimeout(S.pushTimer); S.pushTimer = setTimeout(function () { S.pushTimer = null; push(S.userDirty); }, ms == null ? 1200 : ms); }
+    function push(interactive) {
+      if (!S.ready || S.ro) return Promise.resolve();
+      if (S.pushing) { S.again = true; return Promise.resolve(); }
+      var cur = markDirty() || snapshot();
+      var keys = [];
+      S.dirty.forEach(function (k) { keys.push(k); });
+      var seedDone = S.seedPending && keys.length === 0;
+      if (!keys.length && !seedDone) { if (S.state === 'busy') showOk(); return Promise.resolve(); }
+      var items = keys.map(function (k) { return k in cur ? { key: k, json: cur[k] } : { key: k, del: 1 }; });
+      if (S.seedPending) items.push({ key: '__ready', json: JSON.stringify({ ts: Date.now(), by: lsGet(LS_BY) }) });
+      var chunks = [], cc = [], sz = 0;
+      items.forEach(function (it) {
+        var n = it.json ? it.json.length : 10;
+        if (cc.length && (cc.length >= CHUNK_ITEMS || sz + n > CHUNK_CHARS)) { chunks.push(cc); cc = []; sz = 0; }
+        cc.push(it); sz += n;
+      });
+      if (cc.length) chunks.push(cc);
+      S.pushing = true; show('busy', 'Đang lưu lên…', '저장 중');
+      var sent = [], i = 0;
+      function next() {
+        if (i >= chunks.length) return Promise.resolve('done');
+        var ch = chunks[i++];
+        return post(ch).then(function (x) {
+          if (x.status === 401) return 'login';
+          if (x.status === 403) return 'ro';
+          if (!(x.j && x.j.ok)) throw new Error((x.j && x.j.error) || ('HTTP ' + x.status));
+          ch.forEach(function (it) { sent.push(it); if (it.key === '__ready') return; if (it.del) delete S.base[it.key]; else S.base[it.key] = it.json; });
+          return next();
+        });
+      }
+      function settle() {
+        var now = snapshot();
+        sent.forEach(function (it) { if (it.key === '__ready') { S.seeded = true; S.seedPending = false; return; } if (it.del ? !(it.key in now) : now[it.key] === it.json) S.dirty.delete(it.key); });
+      }
+      return next().then(function (res) {
+        settle(); S.pushing = false;
+        if (res === 'done') { if (!S.dirty.size) { S.userDirty = false; if (spec.onSynced) try { spec.onSynced(); } catch (e) { } } S.viewOnly = false; S.authBlocked = false; showOk(); }
+        else if (res === 'ro') { S.ro = true; showOk(); }
+        else if (res === 'login') {
+          S.authBlocked = true;
+          if (!interactive) {           /* người xem chưa đăng nhập: không hỏi mật khẩu, giữ dữ liệu máy chủ làm chuẩn */
+            if (!S.userDirty && S.seeded) { S.dirty.clear(); S.base = snapshot(); }
+            S.viewOnly = true; showOk(); return;
+          }
+          show('login', 'Cần đăng nhập để lưu', '로그인 필요');
+          return login(false, 'Bạn vừa sửa dữ liệu. Nhập mật khẩu sửa để lưu lên máy chủ – mọi người sẽ thấy ngay.').then(function (ok) {
+            if (ok) { S.viewOnly = false; S.ro = false; S.authBlocked = false; return push(true); }
+            showOk();
+          });
+        }
+      }).catch(function (e) {
+        settle(); S.pushing = false;
+        show('err', 'Chưa lưu được – đang thử lại…', '저장 실패', String(e && e.message || e));
+        clearTimeout(S.pushTimer); S.pushTimer = setTimeout(function () { push(S.userDirty); }, 8000);
+      }).then(function () {
+        if (S.again) { S.again = false; schedulePush(300); }
+      });
+    }
+
+    /* nhận thay đổi của người khác */
+    function merge(data) {
+      var cur = snapshot(), changed = false;
+      Object.keys(data).forEach(function (k) {
+        if (k.indexOf('__') === 0) { if (k === '__ready' && !data[k].del) S.seeded = true; return; }
+        if (S.dirty.has(k)) return;                       /* mình đang có sửa chưa gửi → giữ bản của mình */
+        var rec = data[k], js = rec.del ? undefined : JSON.stringify(rec.value);
+        if (cur[k] !== js) { apply(k, rec); changed = true; }
+        if (js === undefined) delete S.base[k]; else S.base[k] = js;
+      });
+      return changed;
+    }
+    function poll() {
+      clearTimeout(S.pollTimer);
+      var p = Promise.resolve();
+      if (S.ready && !document.hidden && !S.pushing) {
+        markDirty();
+        if (S.dirty.size && !S.pushing && !S.authBlocked) schedulePush(200);
+        p = getJSON('?since=' + S.lastVer).then(function (j) {
+          if (j.now > S.lastVer) S.lastVer = j.now;
+          var changed = merge(j.data || {});
+          if (changed || S.deferRender) refreshUI();
+          if (S.state !== 'busy') showOk();
+        }).catch(function (e) { if (S.state !== 'busy') show('err', 'Mất kết nối – đang thử lại', '연결 끊김', String(e && e.message || e)); });
+      }
+      return p.then(function () { S.pollTimer = setTimeout(poll, POLL_MS); });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (S.ready && S.dirty.size) push(S.userDirty); }
+      else poll();
+    });
+    document.addEventListener('focusout', function () { setTimeout(function () { if (S.deferRender && !editingNow()) refreshUI(); }, 300); });
+    /* phát hiện thay đổi chưa gắn hook (an toàn): so sánh định kỳ */
+    setInterval(function () {
+      if (!S.ready || S.pushing || document.hidden || S.ro) return;
+      markDirty();
+      if (S.dirty.size && Date.now() - lastGesture < 10000) S.userDirty = true;   /* thay đổi ngay sau thao tác của người dùng */
+      if (S.dirty.size && (!S.authBlocked || S.userDirty) && !S.pushTimer && !(S.authBlocked && Date.now() - canceledAt < 300000)) schedulePush(600);
+    }, DIFF_MS);
+
+    /* khởi động */
+    function start() {
+      clearTimeout(S.pollTimer);
+      show('busy', 'Đang tải dữ liệu chung…', '불러오는 중');
+      return getJSON('?since=0').then(function (j) {
+        S.lastVer = j.now || 0;
+        var data = j.data || {}, keys = Object.keys(data).filter(function (k) { return k.indexOf('__') !== 0; });
+        S.ready = true;
+        if (!keys.length) {                                   /* máy chủ trống → đưa dữ liệu hiện có lên làm dữ liệu gốc */
+          S.base = {}; S.seeded = false; S.seedPending = true;
+          markDirty();
+          return push(false);
+        }
+        var complete = !!(data.__ready && !data.__ready.del);
+        S.seeded = complete; S.seedPending = !complete;
+        var cur = snapshot();
+        keys.forEach(function (k) { var rec = data[k], js = rec.del ? undefined : JSON.stringify(rec.value); if (cur[k] !== js) apply(k, rec); });
+        if (complete) Object.keys(cur).forEach(function (k) { if (!(k in data) && isChild(k)) apply(k, { del: 1 }); });
+        refreshUI(true);
+        S.base = {};
+        var cur2 = snapshot();
+        keys.forEach(function (k) { if (k in cur2) S.base[k] = cur2[k]; });
+        markDirty();
+        if (S.dirty.size || S.seedPending) return push(false);
+        showOk();
+      }).catch(function (e) {
+        S.ready = false;
+        show('err', 'Không kết nối được máy chủ – bấm để thử lại', '연결 실패', String(e && e.message || e));
+      }).then(function () { S.pollTimer = setTimeout(poll, POLL_MS); });
+    }
+
+    var api = {
+      /* gọi khi người dùng vừa sửa/lưu dữ liệu */
+      changed: function () { if (!S.ready) return; markDirty(); if (S.dirty.size) { S.userDirty = true; schedulePush(900); } },
+      push: function () { return push(true); }, poll: poll, start: start, state: S, badge: badge, place: place,
+      ready: function () { return S.ready; }
+    };
+    start();
+    return api;
+  }
+
+  window.AssySync = { attach: attach, login: login, authHeaders: authHeaders, base: BASE, remote: REMOTE };
+})();
+
+</script>
+
+<!-- ===== TOOLBAR ===== -->
+<div class="tbar">
+  <div class="tbar-in">
+    <div class="tb-row">
+      <div class="dd"><button class="dd-btn"><span class="ic">☰</span><span>Mục lục <small class="ko">목차</small></span><i class="chev">▾</i></button>
+        <div class="dd-menu">
+          <div class="dd-g">Báo cáo · 보고서</div>
+          <button data-goto="sec01"><span>Chỉ số tổng hợp</span><em>KPI-01</em></button>
+          <button data-goto="sec02"><span>Chi phí cố định</span><em>FIX-02</em></button>
+          <button data-goto="sec03"><span>Chi phí nhân công</span><em>LAB-03</em></button>
+          <button data-goto="sec04"><span>Văn phòng phẩm / VTTH</span><em>VPP-04</em></button>
+          <button data-goto="sec05"><span>Tiền điện theo kỳ</span><em>ELE-05</em></button>
+          <button data-goto="sec06"><span>Đề xuất hành động</span><em>ACT-06</em></button>
+        </div></div>
+      <button class="tb-btn edit" id="btnEdit" data-act="edit"><span class="ic">✎</span><span>Sửa tay<small class="ko">수기 수정</small></span></button>
+      <div class="dd"><button class="dd-btn"><span class="ic">⇅</span><span>Dữ liệu <small class="ko">데이터</small></span><i class="chev">▾</i></button>
+        <div class="dd-menu">
+          <div class="dd-g">Nhập dữ liệu · 업로드</div>
+          <button data-act="upload"><span>⤒ Upload dữ liệu (CSV/Excel)<small class="ko">데이터 업로드</small></span><em>IN-01</em></button>
+          <button data-act="loadSource"><span>▤ Nạp file Excel gốc (tự động)<small class="ko">원본 엑셀 자동 반영</small></span><em>IN-02</em></button>
+          <div class="dd-g">Sao lưu · 백업</div>
+          <button data-act="backup"><span>💾 Sao lưu dữ liệu<small class="ko">데이터 백업</small></span><em>BK-01</em></button>
+          <button data-act="restore"><span>↺ Khôi phục từ file sao lưu<small class="ko">백업 파일 복원</small></span><em>BK-02</em></button>
+          <button data-act="history"><span>🕘 Lịch sử phiên bản<small class="ko">버전 기록</small></span><em>BK-03</em></button>
+          <button data-act="reset"><span>⟲ Khôi phục dữ liệu gốc báo cáo<small class="ko">초기화</small></span><em>BK-04</em></button>
+        </div></div>
+      <div class="dd"><button class="dd-btn"><span class="ic">⤓</span><span>Xuất / Tải về <small class="ko">내보내기</small></span><i class="chev">▾</i></button>
+        <div class="dd-menu">
+          <div class="dd-g">Tải về · 다운로드</div>
+          <button data-act="excel"><span>⊠ Xuất Excel<small class="ko">엑셀 내보내기</small></span><em>EX-01</em></button>
+          <button data-act="html"><span>⤓ Tải HTML mới nhất<small class="ko">최신 HTML 다운로드</small></span><em>EX-02</em></button>
+          <button data-act="print"><span>⎙ In / Xuất PDF<small class="ko">인쇄/PDF</small></span><em>EX-03</em></button>
+        </div></div>
+      <span class="tb-sp"></span>
+      <span class="tb-stat" id="saveStatus">Không lưu được vào trình duyệt – hãy dùng Sao lưu</span>
+    </div>
+
+    <!-- Ribbon: visible only in edit mode -->
+    <div class="rb">
+      <div class="dd"><button class="dd-btn sm"><span class="ic">⊞</span><span>Thêm/Xóa dòng·cột<small class="ko">행·열 삽입/삭제</small></span><i class="chev">▾</i></button>
+        <div class="dd-menu">
+          <div class="dd-g">Dòng · 행</div>
+          <button data-act="rowAbove"><span>Thêm dòng phía trên</span><em>R+↑</em></button>
+          <button data-act="rowBelow"><span>Thêm dòng phía dưới</span><em>R+↓</em></button>
+          <button data-act="rowDel"><span>Xóa dòng đang chọn</span><em>R−</em></button>
+          <div class="dd-g">Cột · 열</div>
+          <button data-act="colLeft"><span>Thêm cột bên trái</span><em>C+←</em></button>
+          <button data-act="colRight"><span>Thêm cột bên phải</span><em>C+→</em></button>
+          <button data-act="colDel"><span>Xóa cột đang chọn</span><em>C−</em></button>
+        </div></div>
+      <div class="dd"><button class="dd-btn sm"><span class="ic">⇔</span><span>Hòa ô / Bỏ hòa<small class="ko">셀 병합/분할</small></span><i class="chev">▾</i></button>
+        <div class="dd-menu">
+          <button data-act="mergeOnly"><span>Hòa ô đã chọn</span><em>병합</em></button>
+          <button data-act="unmerge"><span>Bỏ hòa ô</span><em>분할</em></button>
+        </div></div>
+      <span class="rb-sep"></span>
+      <select id="rbFont" title="Phông chữ"><option value="">Mặc định</option><option>Malgun Gothic</option><option>Be Vietnam Pro</option><option>Noto Sans KR</option><option>Arial</option><option>Calibri</option><option>Times New Roman</option></select>
+      <select id="rbSize" title="Cỡ chữ"><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>16</option><option>18</option><option>20</option><option>22</option><option>24</option><option>28</option></select>
+      <button class="rb-b" data-act="grow" title="Tăng cỡ chữ">A<sup>▲</sup></button>
+      <button class="rb-b" data-act="shrink" title="Giảm cỡ chữ">A<sup>▼</sup></button>
+      <span class="rb-sep"></span>
+      <button class="rb-b" data-act="bold" title="Đậm"><b>B</b></button>
+      <button class="rb-b" data-act="italic" title="Nghiêng"><i>I</i></button>
+      <button class="rb-b" data-act="underline" title="Gạch chân"><u>U</u></button>
+      <button class="rb-b" data-act="border" title="Kẻ viền ô">▢</button>
+      <span class="rb-split"><button class="rb-b" data-act="fill" title="Tô màu nền">◧<span class="cbar" id="barFill" style="background:#fff3b0"></span></button><button class="rb-c" data-act="fillPick" title="Chọn màu nền">▾</button></span>
+      <span class="rb-split"><button class="rb-b" data-act="font" title="Màu chữ"><b style="font-family:serif">A</b><span class="cbar" id="barFont" style="background:#c62828"></span></button><button class="rb-c" data-act="fontPick" title="Chọn màu chữ">▾</button></span>
+      <button class="rb-b" data-act="fillClear" title="Bỏ màu nền">⌫</button>
+      <input type="color" id="pickFill" value="#fff3b0" hidden=""><input type="color" id="pickFont" value="#c62828" hidden="">
+      <span class="rb-sep"></span>
+      <button class="rb-b" data-act="left" title="Căn trái">⫷</button><button class="rb-b" data-act="center" title="Căn giữa">≡</button><button class="rb-b" data-act="right" title="Căn phải">⫸</button>
+      <button class="rb-b" data-act="top" title="Căn trên">⤒</button><button class="rb-b" data-act="middle" title="Căn giữa dọc">⇕</button><button class="rb-b" data-act="bottom" title="Căn dưới">⤓</button>
+      <span class="rb-sep"></span>
+      <button class="rb-b g" data-act="won" title="Định dạng tiền ₩">₩</button><button class="rb-b" data-act="pct" title="Phần trăm">%</button><button class="rb-b" data-act="comma" title="Dấu phân cách hàng nghìn">,</button>
+      <button class="rb-b sm" data-act="decUp" title="Tăng số thập phân">.0→.00</button><button class="rb-b sm" data-act="decDown" title="Giảm số thập phân">.00→.0</button>
+      <span class="rb-sep"></span>
+      <button class="rb-b sum" data-act="autosum" title="Tự động cộng">Σ AutoSum</button>
+      <span class="tb-sp"></span><span class="tb-stat" id="selInfo">1 ô</span>
+    </div>
+  </div>
+</div>
+<div id="toastBox"></div>
+<div id="modal"><div class="m-box"></div></div>
+
+<div class="wrap">
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="top">
+    <div>
+      <span class="tag">BÁO CÁO BAN GIÁM ĐỐC · <span class="ko">경영진 보고</span></span>
+      <h1>Chi phí cố định – Bộ phận Lắp ráp<span class="ko">조립 고정비 현황</span></h1>
+      <div class="meta">Kỳ báo cáo: Tháng 1 – Tháng 10/2026 &nbsp;|&nbsp; Đơn vị: VND <span class="ko">(단위: VND)</span> &nbsp;|&nbsp; Ngày lập: 04/12/2026</div>
+    </div>
+    <div class="hctl" data-noi18n="">
+      <div class="langbox"><div class="lb-t">LANGUAGE</div><div class="lb-f">
+        <button class="lang-b" data-lang="ko" title="한국어"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"></rect><circle cx="15" cy="10" r="5" fill="#cd2e3a"></circle><path d="M10 10a5 5 0 0 0 10 0a2.5 2.5 0 0 0-5 0a2.5 2.5 0 0 1-5 0" fill="#0047a0"></path><g stroke="#000" stroke-width="1.1"><path d="M4 4.2l2.6-1.8M4.8 5.4l2.6-1.8M5.6 6.6l2.6-1.8"></path><path d="M21.8 13.4l2.6 1.8M22.6 12.2l2.6 1.8M21 14.6l2.6 1.8"></path><path d="M21.8 4.8l2.6 1.8M23 3l2.6 1.8"></path><path d="M4 15.8l2.6-1.8M5 17.2l2.6-1.8"></path></g></svg></button>
+        <button class="lang-b on" data-lang="vi" title="Tiếng Việt"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#da251d"></rect><path d="M15 4.2l1.5 4.5h4.7l-3.8 2.8 1.4 4.5-3.8-2.8-3.8 2.8 1.4-4.5-3.8-2.8h4.7z" fill="#ff0"></path></svg></button>
+        <button class="lang-b" data-lang="en" title="English"><svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff"></rect><rect y="0.00" width="30" height="1.54" fill="#b22234"></rect><rect y="3.08" width="30" height="1.54" fill="#b22234"></rect><rect y="6.15" width="30" height="1.54" fill="#b22234"></rect><rect y="9.23" width="30" height="1.54" fill="#b22234"></rect><rect y="12.31" width="30" height="1.54" fill="#b22234"></rect><rect y="15.38" width="30" height="1.54" fill="#b22234"></rect><rect y="18.46" width="30" height="1.54" fill="#b22234"></rect><rect width="13" height="10.8" fill="#3c3b6e"></rect></svg></button></div></div>
+      <div class="curbox"><button id="curBtn" class="cur-btn"><span class="cur-ic">⟳</span><span id="curBtnTxt">VND → KRW</span></button>
+        <button id="rateTxt" class="rate-t">1 KRW = 19 VND</button></div>
+    </div>
+  </div>
+  <div class="strip">
+    <span>Bộ phận: <b>Lắp ráp MX (조립)</b></span>
+    <span>Phạm vi: <b>Nhân công · Điện · Văn phòng phẩm/VTTH · Thuê TB · Sửa chữa TB</b></span>
+    <span>Tháng 10: <b>số liệu lũy kế giữa tháng, chưa chốt</b></span>
+  </div>
+</header>
+
+<!-- ===== 01 KPI ===== -->
+<section class="panel kpi-panel" id="sec01">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">01</span><span class="ko">핵심 지표</span><span class="psep"> · </span><span class="pvn">Chỉ số tổng hợp</span></div></div>
+  <div class="pb">
+  <div class="kband" id="kband"><div class="kc kc-teal">
+   <div class="kc-h"><div><div class="kc-ko">고정비 TOTAL</div><div class="kc-vn">Tổng chi phí cố định 1–11월</div></div><span class="kc-ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></span></div>
+   <div class="kc-v">122.051.630.965<small>₫</small></div>
+   <div class="kc-bar"><i style="width:80.9%"></i></div>
+   <div class="kc-l1"><span>Bình quân <b>11.773.056.131</b> /tháng</span><span class="kc-d dn" title="11월 vs 9월">▼ 59,1%</span></div>
+   <div class="kc-l2">Cao nhất 2월 · 15.741.142.750 ₫<span class="kc-dn">11월 vs 9월</span></div>
+   <button class="kc-go" data-goto="sec02">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div><div class="kc kc-amber">
+   <div class="kc-h"><div><div class="kc-ko">인건비 TOTAL</div><div class="kc-vn">Chi phí nhân công 1–11월</div></div><span class="kc-ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"></path></svg></span></div>
+   <div class="kc-v">102.040.715.757<small>₫</small></div>
+   <div class="kc-bar"><i style="width:96.6%"></i></div>
+   <div class="kc-l1"><span>TH/MT <b>96,6%</b> · Thời vụ <b>227,7%</b></span><span class="kc-d dn" title="11월 vs 9월">▼ 61,4%</span></div>
+   <div class="kc-l2">Thời vụ 33.134.717.451 ₫ · 32,5%<span class="kc-dn">11월 vs 9월</span></div>
+   <button class="kc-go" data-goto="sec03">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div><div class="kc kc-red">
+   <div class="kc-h"><div><div class="kc-ko">고정비율</div><div class="kc-vn">Tỷ lệ CP cố định / Doanh thu</div></div><span class="kc-ic"><svg viewBox="0 0 24 24"><path d="M19 5L5 19"></path><circle cx="7" cy="7" r="2.5"></circle><circle cx="17" cy="17" r="2.5"></circle></svg></span></div>
+   <div class="kc-v">80,9<small>%</small></div>
+   <div class="kc-bar"><i style="width:80.9%"></i></div>
+   <div class="kc-l1"><span>Mức trần đề xuất <b>75%</b> · vượt</span><span class="kc-d up" title="11월 vs 9월">▲ 14,5%p</span></div>
+   <div class="kc-l2">Cao nhất 11월 116,7%<span class="kc-dn">11월 vs 9월</span></div>
+   <button class="kc-go" data-goto="sec02">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div><div class="kc kc-orange">
+   <div class="kc-h"><div><div class="kc-ko">전기료 TOTAL</div><div class="kc-vn">Tiền điện 1–11월</div></div><span class="kc-ic"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></span></div>
+   <div class="kc-v">12.445.855.757<small>₫</small></div>
+   <div class="kc-bar"><i style="width:38.6%"></i></div>
+   <div class="kc-l1"><span>Kỳ 1 chiếm <b>38,6%</b> · BQ 1.131.441.432</span><span class="kc-d dn" title="11월 vs 10월">▼ 20,1%</span></div>
+   <div class="kc-l2">Cao nhất 6월 · 1.469.575.343 ₫<span class="kc-dn">11월 vs 10월</span></div>
+   <button class="kc-go" data-goto="sec05">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div><div class="kc kc-blue">
+   <div class="kc-h"><div><div class="kc-ko">소모품비 TOTAL</div><div class="kc-vn">VPP / VTTH 1–11월</div></div><span class="kc-ic"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"></path><path d="M3 7l9 4 9-4M12 11v10"></path></svg></span></div>
+   <div class="kc-v">1.592.259.451<small>₫</small></div>
+   <div class="kc-bar"><i style="width:28.0%"></i></div>
+   <div class="kc-l1"><span>Bảo hộ lao động <b>28,0%</b></span><span class="kc-d dn" title="11월 vs 10월">▼ 11,2%</span></div>
+   <div class="kc-l2">Cao nhất 7월 · 264.121.582 ₫<span class="kc-dn">11월 vs 10월</span></div>
+   <button class="kc-go" data-goto="sec04">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div></div>
+  </div>
+</section>
+
+<!-- ===== 02 Fixed cost ===== -->
+<section class="panel" id="sec02">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">02</span><span class="ko">고정비</span><span class="psep"> · </span><span class="pvn">Chi phí cố định</span></div><div class="pu">단위 : VND · Đơn vị: VND</div></div>
+  <div class="pb">
+    <div class="tbl-wrap"><table class="det" id="tFix">
+      <colgroup><col class="c-name"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-cum"><col class="c-pct"></colgroup>
+      <thead><tr><th style="text-align:left">Hạng mục <span class="ko">항목</span></th><th class="mth" data-m="0">1월</th><th class="mth" data-m="1">2월</th><th class="mth" data-m="2">3월</th><th class="mth" data-m="3">4월</th><th class="mth" data-m="4">5월</th><th class="mth" data-m="5">6월</th><th class="mth" data-m="6">7월</th><th class="mth" data-m="7">8월</th><th class="mth" data-m="8">9월</th><th class="mth" data-m="9">10월*</th><th class="mth" data-m="10">11월</th><th class="mth" data-m="11">12월</th><th data-role="cum">Lũy kế 1–11월 <span class="ko">누계</span></th><th data-role="share">Tỷ trọng <span class="ko">비중</span></th></tr></thead>
+      <tbody id="detBody"><tr data-k="lnk-lab"><td class="l">Nhân công<span class="ko">인건비</span></td><td class="fx">10.360.765.940</td><td class="fx hi">13.685.590.407</td><td class="fx">12.454.022.619</td><td class="fx">12.064.545.391</td><td class="fx">6.508.896.108</td><td class="fx">9.476.840.582</td><td class="fx">9.623.303.437</td><td class="fx">10.631.594.465</td><td class="fx">10.197.214.767</td><td class="fx m10">3.098.275.170</td><td class="fx lo">3.939.666.871</td><td class="fx m10">–</td><td class="fx cum">102.040.715.757</td><td class="fx cum">83,6%</td></tr><tr data-k="lnk-el"><td class="l">Tiền điện<span class="ko">전기료</span></td><td class="fx">1.043.613.137</td><td class="fx">1.278.423.991</td><td class="fx">1.124.369.237</td><td class="fx">1.203.582.725</td><td class="fx">977.419.291</td><td class="fx hi">1.469.575.343</td><td class="fx">1.307.993.861</td><td class="fx">1.260.733.887</td><td class="fx">1.153.038.892</td><td class="fx m10">904.250.234</td><td class="fx lo">722.855.159</td><td class="fx m10">–</td><td class="fx cum">12.445.855.757</td><td class="fx cum">10,2%</td></tr><tr data-k="lnk-st"><td class="l">Văn phòng phẩm / VTTH<span class="ko">소모품비</span></td><td class="fx">66.418.449</td><td class="fx">223.128.352</td><td class="fx">184.574.499</td><td class="fx">93.665.972</td><td class="fx">78.023.622</td><td class="fx">154.475.120</td><td class="fx hi">264.121.582</td><td class="fx">257.516.770</td><td class="fx">149.410.010</td><td class="fx m10">64.044.250</td><td class="fx lo">56.880.825</td><td class="fx m10">–</td><td class="fx cum">1.592.259.451</td><td class="fx cum">1,3%</td></tr><tr data-k="re"><td class="l">Thuê thiết bị<span class="ko">설비 임대</span></td><td>476.900.000</td><td class="hi">554.000.000</td><td class="hi">554.000.000</td><td>499.600.000</td><td>439.000.000</td><td>389.500.000</td><td>389.500.000</td><td>389.500.000</td><td class="">272.000.000</td><td class="m10">254.500.000</td><td class="lo">254.500.000</td><td class="m10">–</td><td class="fx cum">4.473.000.000</td><td class="fx cum">3,7%</td></tr><tr data-k="rp"><td class="l">Sửa chữa thiết bị<span class="ko">설비 수리</span></td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>345.500.000</td><td class="lo">328.100.000</td><td class="hi">437.600.000</td><td>388.600.000</td><td class="m10">–</td><td class="">–</td><td class="m10">–</td><td class="fx cum">1.499.800.000</td><td class="fx cum">1,2%</td></tr><tr class="tot" data-k="tot"><td class="l">Tổng cộng <span class="ko">합계</span></td><td class="fx">11.947.697.526</td><td class="fx">15.741.142.750</td><td class="fx">14.316.966.355</td><td class="fx">13.861.394.088</td><td class="fx">8.003.339.021</td><td class="fx">11.835.891.045</td><td class="fx">11.913.018.880</td><td class="fx">12.976.945.122</td><td class="fx">12.160.263.669</td><td class="fx m10">4.321.069.654</td><td class="fx">4.973.902.855</td><td class="fx m10">–</td><td class="fx cum">122.051.630.965</td><td class="fx cum">100,0%</td></tr><tr class="ratio" data-k="rev"><td class="l" style="font-weight:500">Doanh thu SX thực hiện</td><td>17.999.146.583</td><td>19.842.367.777</td><td>24.618.693.192</td><td>14.990.644.798</td><td>12.797.670.331</td><td>13.201.573.252</td><td>12.802.480.481</td><td>12.655.015.853</td><td>11.898.860.527</td><td class="m10">5.834.296.611</td><td class="">4.260.552.563</td><td class="">–</td><td class="fx cum">150.901.301.968</td><td class="fx cum">–</td></tr><tr class="ratio" data-k="ratio"><td class="l" style="font-weight:500">CP cố định / Doanh thu</td><td class="fx">66,4%</td><td class="fx">79,3%</td><td class="fx">58,2%</td><td class="fx">92,5%</td><td class="fx">62,5%</td><td class="fx">89,7%</td><td class="fx">93,1%</td><td class="fx">102,5%</td><td class="fx">102,2%</td><td class="fx m10">74,1%</td><td class="fx">116,7%</td><td class="fx">–</td><td class="fx cum">80,9%</td><td class="fx cum">–</td></tr></tbody>
+    </table></div>
+    <div class="note">* 10월: số liệu lũy kế giữa tháng, chưa chốt. Ô <span style="color:var(--bad);font-weight:700">đỏ</span> = tháng cao nhất, <span style="color:var(--good);font-weight:700">xanh</span> = thấp nhất (1–9월) của từng hạng mục. 11월: hiện mới có số tiền điện và VPP/VTTH, các khoản khác chưa có dữ liệu nên chưa tính tổng tháng và chưa cộng vào lũy kế; 12월 chưa phát sinh. Lũy kế tính lại từ số tháng, có bao gồm chi phí sửa chữa TB. Tiền điện lấy từ sổ phụ TK 627710 và VPP/VTTH từ dữ liệu xuất kho (số chính xác đến đồng); nhân công chính thức/thời vụ từ bảng KPI Lắp ráp MX (chính xác đến đồng; 10월 là lũy kế giữa tháng); thuê và sửa chữa thiết bị từ bảng chi phí cố định (nguồn làm tròn đến triệu đồng). Lưu ý: trong bảng KPI gốc, cột Tóm tắt ghi NC chính thức 65.327.047.391 ₫ và thời vụ 33.465.891.640 ₫, cao hơn tổng các tháng (64.966.331.435 ₫ / 33.134.717.451 ₫) đúng bằng chênh lệch tháng 3 – cần kiểm tra lại số 3월.</div>
+    <div class="pgrid">
+      <div class="subc">
+        <div class="subc-h"><h3><span class="ko">고정비 월별 추이</span><span class="psep"> · </span><span class="pvn">Cơ cấu chi phí cố định theo tháng</span></h3>
+        <div class="legend"><span><i style="background:var(--s1)"></i>NC chính thức</span><span><i style="background:var(--s2)"></i>NC thời vụ</span><span><i style="background:var(--s3)"></i>Tiền điện</span><span><i style="background:var(--s4)"></i>Thuê thiết bị</span><span><i style="background:var(--s5)"></i>Sửa chữa TB + VPP</span></div></div>
+        <div class="chart" style="height:250px"><canvas id="cStack" width="1342" height="250" style="display: block; box-sizing: border-box; height: 250px; width: 1342px;"></canvas></div>
+      </div>
+      <div class="side"><div class="sd-t">누계 · Lũy kế 1–10월</div><div class="sd-big"><b id="sdFixBig">122.051.630.965</b><small>₫</small></div><div class="sd-rows" id="sdFixRows"><div><span>Cao nhất · 최고</span><b class="r">2월 · 15.741.142.750</b></div><div><span>Thấp nhất · 최저</span><b class="g">11월 · 4.973.902.855</b></div><div><span>Bình quân/tháng (10 tháng)</span><b class="">11.773.056.131</b></div><div><span>CP cố định / Doanh thu</span><b class="">80,9%</b></div><div><span>Tỷ trọng nhân công</span><b class="">83,6%</b></div><div class="sd-note">10월 chưa chốt – không xét cao/thấp</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 03 Labor ===== -->
+<section class="panel" id="sec03">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">03</span><span class="ko">인건비</span><span class="psep"> · </span><span class="pvn">Chi phí nhân công</span></div><div class="pu">단위 : VND · Đơn vị: VND</div></div>
+  <div class="pb">
+    <div class="tbl-wrap"><table class="det" id="tLab">
+      <colgroup><col class="c-name"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-cum"><col class="c-pct"></colgroup>
+      <thead><tr><th style="text-align:left">Hạng mục <span class="ko">항목</span></th><th class="mth" data-m="0">1월</th><th class="mth" data-m="1">2월</th><th class="mth" data-m="2">3월</th><th class="mth" data-m="3">4월</th><th class="mth" data-m="4">5월</th><th class="mth" data-m="5">6월</th><th class="mth" data-m="6">7월</th><th class="mth" data-m="7">8월</th><th class="mth" data-m="8">9월</th><th class="mth" data-m="9">10월*</th><th class="mth" data-m="10">11월</th><th class="mth" data-m="11">12월</th><th data-role="cum">Lũy kế 1–11월 <span class="ko">누계</span></th><th data-role="share">Tỷ trọng <span class="ko">비중</span></th></tr></thead>
+      <tbody id="labBody"><tr data-k="lab"><td class="l">Nhân công<span class="ko">인건비</span></td><td class="fx">10.360.765.940</td><td class="fx hi">13.685.590.407</td><td class="fx">12.454.022.619</td><td class="fx">12.064.545.391</td><td class="fx">6.508.896.108</td><td class="fx">9.476.840.582</td><td class="fx">9.623.303.437</td><td class="fx">10.631.594.465</td><td class="fx">10.197.214.767</td><td class="fx m10">3.098.275.170</td><td class="fx lo">3.939.666.871</td><td class="fx">–</td><td class="fx cum">102.040.715.757</td><td class="fx cum">83,6%</td></tr><tr data-k="cf"><td class="l ind">Chính thức</td><td>7.895.681.500</td><td>7.332.756.007</td><td>6.492.887.208</td><td>5.966.279.791</td><td>6.508.896.108</td><td>5.961.435.782</td><td>6.950.090.437</td><td>7.602.395.665</td><td>7.668.526.767</td><td class="m10">2.587.382.170</td><td class="">3.939.666.871</td><td>–</td><td class="fx cum">68.905.998.306</td><td class="fx cum">–</td></tr><tr data-k="tv"><td class="l ind">Thời vụ</td><td>2.465.084.440</td><td>6.352.834.400</td><td>5.961.135.411</td><td>6.098.265.600</td><td>–</td><td>3.515.404.800</td><td>2.673.213.000</td><td>3.029.198.800</td><td>2.528.688.000</td><td class="m10">510.893.000</td><td class="">–</td><td>–</td><td class="fx cum">33.134.717.451</td><td class="fx cum">–</td></tr></tbody>
+    </table></div>
+    <div class="note">Nguồn: bảng KPI Lắp ráp MX (thực hiện, chính xác đến đồng). * 10월: lũy kế giữa tháng, chưa chốt; 11–12월 chưa có dữ liệu. Ô <span style="color:var(--bad);font-weight:700">đỏ</span> = tháng cao nhất, <span style="color:var(--good);font-weight:700">xanh</span> = thấp nhất (1–9월). Tỷ trọng = tỷ lệ trên tổng chi phí cố định.</div>
+    <div class="pgrid">
+      <div class="subc">
+        <div class="subc-h"><h3><span class="ko">인건비 월별 추이</span><span class="psep"> · </span><span class="pvn">Nhân công thực hiện vs mục tiêu</span></h3>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Chính thức (TH)</span><span><i style="background:var(--s2)"></i>Thời vụ (TH)</span><span><i class="dash"></i>Tổng mục tiêu</span></div></div>
+        <div class="chart" style="height:250px"><canvas id="cLab" width="1342" height="250" style="display: block; box-sizing: border-box; height: 250px; width: 1342px;"></canvas></div>
+      </div>
+      <div class="side"><div class="sd-t">누계 · Lũy kế nhân công 1–10월</div><div class="sd-big"><b id="sdLabBig">102.040.715.757</b><small>₫</small></div><div class="sd-rows" id="sdLabRows"><div><span>Chính thức · TH/MT</span><b class="g">68.905.998.306 · 75,6%</b></div><div><span>Thời vụ · TH/MT</span><b class="r">33.134.717.451 · 227,7%</b></div><div><span>Tổng · TH/MT</span><b class="">96,6%</b></div><div><span>Cao nhất · 최고</span><b class="">2월 · 13.685.590.407</b></div><div><span>Tỷ trọng thời vụ</span><b class="">32,5%</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 03 VPP ===== -->
+<section class="panel" id="sec04">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">04</span><span class="ko">소모품비</span><span class="psep"> · </span><span class="pvn">Văn phòng phẩm / Vật tư tiêu hao</span></div><div class="pu">단위 : VND · Đơn vị: VND</div></div>
+  <div class="pb">
+    <div class="tbl-wrap"><table class="vpp" id="tVpp">
+      <colgroup><col class="c-name"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-cum"><col class="c-pct"></colgroup>
+      <thead><tr><th style="text-align:left">Loại chi phí <span class="ko">비용 항목</span></th><th class="mth" data-m="0">1월</th><th class="mth" data-m="1">2월</th><th class="mth" data-m="2">3월</th><th class="mth" data-m="3">4월</th><th class="mth" data-m="4">5월</th><th class="mth" data-m="5">6월</th><th class="mth" data-m="6">7월</th><th class="mth" data-m="7">8월</th><th class="mth" data-m="8">9월</th><th class="mth" data-m="9">10월*</th><th class="mth" data-m="10">11월</th><th class="mth" data-m="11">12월</th><th data-role="cum">Tổng <span class="ko">합계</span></th><th data-role="share">Tỷ trọng</th></tr></thead>
+      <tbody id="vppBody"><tr class="grp" data-k="grp"><td colspan="15">Vật tư tiêu hao <span class="ko" style="font-weight:500">소모품</span></td></tr><tr data-k="item"><td class="l" style="font-weight:500">Bảo hộ lao động <span class="ko">보호구</span></td><td>22.313.500</td><td>44.478.000</td><td>41.724.000</td><td>28.733.510</td><td>24.634.450</td><td>43.122.600</td><td class="hi">86.407.400</td><td>75.956.860</td><td>43.364.200</td><td>18.749.580</td><td>16.276.000</td><td>–</td><td class="fx cum">445.760.100</td><td class="fx cum">28,0%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">CCDC – Công cụ dụng cụ <span class="ko">작업용품</span></td><td>26.958.860</td><td>17.785.400</td><td>27.793.582</td><td>28.443.100</td><td>22.980.382</td><td class="hi">37.356.850</td><td>31.930.832</td><td>16.735.800</td><td>20.690.000</td><td>6.082.900</td><td>6.219.056</td><td>–</td><td class="fx cum">242.976.762</td><td class="fx cum">15,3%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Dụng cụ khác <span class="ko">잡자재품</span></td><td>4.611.000</td><td>35.310.000</td><td class="hi">53.632.300</td><td>9.572.600</td><td>13.716.600</td><td>15.764.650</td><td>18.034.140</td><td>25.455.610</td><td>22.374.000</td><td>11.587.600</td><td>10.947.257</td><td>–</td><td class="fx cum">221.005.757</td><td class="fx cum">13,9%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Dụng cụ phát sinh <span class="ko">단발성 구매</span></td><td>–</td><td class="hi">79.400.000</td><td>3.400.000</td><td>–</td><td>–</td><td>3.225.000</td><td>2.125.000</td><td>78.215.000</td><td>–</td><td>6.200.000</td><td>–</td><td>–</td><td class="fx cum">172.565.000</td><td class="fx cum">10,8%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Hóa chất <span class="ko">화학물질</span></td><td>1.220.000</td><td>1.900.000</td><td>4.200.000</td><td>9.885.000</td><td>1.280.000</td><td>3.120.000</td><td class="hi">97.680.000</td><td>10.560.000</td><td>2.480.000</td><td>13.586.000</td><td>16.318.000</td><td>–</td><td class="fx cum">162.229.000</td><td class="fx cum">10,2%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">VPP – Văn phòng phẩm <span class="ko">사무용품</span></td><td>7.410.500</td><td>9.727.000</td><td>16.024.000</td><td>13.986.150</td><td>13.200.880</td><td>14.934.020</td><td>15.740.710</td><td class="hi">29.514.190</td><td>9.035.810</td><td>6.687.170</td><td>4.692.512</td><td>–</td><td class="fx cum">140.952.942</td><td class="fx cum">8,9%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Đồ tĩnh điện <span class="ko">정전기 용품</span></td><td>–</td><td>18.400.000</td><td class="hi">35.875.000</td><td>–</td><td>–</td><td>34.500.000</td><td>300.000</td><td>12.800.000</td><td>18.280.000</td><td>90.000</td><td>–</td><td>–</td><td class="fx cum">120.245.000</td><td class="fx cum">7,6%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Máy văn phòng <span class="ko">사무기기</span></td><td>–</td><td>11.600.000</td><td>–</td><td>–</td><td>–</td><td>–</td><td>4.050.000</td><td>–</td><td class="hi">32.010.000</td><td>–</td><td>–</td><td>–</td><td class="fx cum">47.660.000</td><td class="fx cum">3,0%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Mực in, thiết bị máy tính <span class="ko">인쇄용품</span></td><td>2.249.089</td><td class="hi">2.745.452</td><td>1.211.117</td><td>2.378.612</td><td>1.626.000</td><td>1.892.000</td><td>1.660.000</td><td>1.958.000</td><td>1.106.000</td><td>862.000</td><td>2.428.000</td><td>–</td><td class="fx cum">20.116.270</td><td class="fx cum">1,3%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Thiết bị điện tử khác <span class="ko">기타 전자기기</span></td><td>–</td><td>1.250.000</td><td>–</td><td>–</td><td>–</td><td>–</td><td>5.510.000</td><td class="hi">5.720.000</td><td>–</td><td>–</td><td>–</td><td>–</td><td class="fx cum">12.480.000</td><td class="fx cum">0,8%</td></tr><tr data-k="item"><td class="l" style="font-weight:500">Tiếp khách <span class="ko">접객</span></td><td class="hi">1.655.500</td><td>532.500</td><td>714.500</td><td>667.000</td><td>585.310</td><td>560.000</td><td>683.500</td><td>601.310</td><td>70.000</td><td>199.000</td><td>–</td><td>–</td><td class="fx cum">6.268.620</td><td class="fx cum">0,4%</td></tr><tr class="tot" data-k="tot"><td class="l">Tổng cộng <span class="ko">합계</span></td><td class="fx">66.418.449</td><td class="fx">223.128.352</td><td class="fx">184.574.499</td><td class="fx">93.665.972</td><td class="fx">78.023.622</td><td class="fx">154.475.120</td><td class="fx">264.121.582</td><td class="fx">257.516.770</td><td class="fx">149.410.010</td><td class="fx">64.044.250</td><td class="fx">56.880.825</td><td class="fx">–</td><td class="fx cum">1.592.259.451</td><td class="fx cum">100,0%</td></tr></tbody>
+    </table></div>
+    <div class="note">Nguồn: dữ liệu xuất kho bộ phận Lắp ráp MX (file lap_rap.xls, 2.138 dòng, 02/01–28/11/2026). * 12월: chưa phát sinh. Ô <span style="color:var(--bad);font-weight:700">đỏ</span> = tháng cao nhất của từng loại. Lưu ý: 3월 theo dữ liệu xuất kho là 184.574.499 ₫, bảng chi phí cố định gốc ghi 175.000.000 ₫ (lệch 9.574.499 ₫); báo cáo dùng số xuất kho.</div>
+    <div class="pgrid">
+      <div class="subc">
+        <div class="subc-h"><h3><span class="ko">소모품비 월별 추이</span><span class="psep"> · </span><span class="pvn">Chi phí VPP/VTTH theo tháng</span></h3>
+        <div class="legend"><span><i style="background:var(--navy-2)"></i>Tổng tháng</span><span><i style="background:var(--s2)"></i>Tháng cao nhất</span></div></div>
+        <div class="chart" style="height:250px"><canvas id="cVpp" width="1342" height="250" style="display: block; box-sizing: border-box; height: 250px; width: 1342px;"></canvas></div>
+      </div>
+      <div class="side"><div class="sd-t">누계 · Lũy kế 1–11월</div><div class="sd-big"><b id="sdVppBig">1.592.259.451</b><small>₫</small></div><div class="sd-rows" id="sdVppRows"><div><span>Cao nhất · 최고</span><b class="r">7월 · 264.121.582</b></div><div><span>Thấp nhất · 최저</span><b class="g">11월 · 56.880.825</b></div><div><span>Bình quân/tháng</span><b class="">144.750.859</b></div><div><span>Nhóm lớn nhất</span><b class="">Bảo hộ lao động · 28,0%</b></div><div><span>Nhóm thứ 2</span><b class="">CCDC – Công cụ dụng cụ · 15,3%</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 04 Electricity ===== -->
+<section class="panel" id="sec05">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">05</span><span class="ko">전기료</span><span class="psep"> · </span><span class="pvn">Chi phí tiền điện theo kỳ</span></div><div class="pu">단위 : VND · Đơn vị: VND</div></div>
+  <div class="pb">
+    <div class="tbl-wrap"><table class="vpp elec" id="tElec">
+      <colgroup><col class="c-name"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-m"><col class="c-cum"><col class="c-pct"></colgroup>
+      <thead><tr><th style="text-align:left">Kỳ ghi nhận <span class="ko">차수</span></th><th class="mth" data-m="0">1월</th><th class="mth" data-m="1">2월</th><th class="mth" data-m="2">3월</th><th class="mth" data-m="3">4월</th><th class="mth" data-m="4">5월</th><th class="mth" data-m="5">6월</th><th class="mth" data-m="6">7월</th><th class="mth" data-m="7">8월</th><th class="mth" data-m="8">9월</th><th class="mth" data-m="9">10월*</th><th class="mth" data-m="10">11월</th><th class="mth" data-m="11">12월</th><th data-role="cum">Tổng <span class="ko">합계</span></th><th data-role="share">Tỷ trọng</th></tr></thead>
+      <tbody id="elecBody"><tr data-k="ky"><td class="l" style="font-weight:600">Kỳ 1 <span class="ko">1차 · ngày 21 – 02</span></td><td>328.041.875</td><td>575.025.028</td><td>350.294.612</td><td>497.749.619</td><td>317.677.886</td><td class="hi">608.245.592</td><td>521.850.229</td><td>495.591.253</td><td>450.019.790</td><td>383.016.123</td><td>273.799.452</td><td>–</td><td class="fx cum">4.801.311.459</td><td class="fx cum">38,6%</td></tr><tr data-k="ky"><td class="l" style="font-weight:600">Kỳ 2 <span class="ko">2차 · ngày 03 – 12</span></td><td>374.667.574</td><td>491.334.839</td><td>447.780.004</td><td>418.839.472</td><td>335.469.963</td><td class="hi">496.738.585</td><td>485.481.586</td><td>408.311.009</td><td>322.535.606</td><td>297.794.133</td><td>259.567.944</td><td>–</td><td class="fx cum">4.338.520.715</td><td class="fx cum">34,9%</td></tr><tr data-k="ky"><td class="l" style="font-weight:600">Kỳ 3 <span class="ko">3차 · ngày 13 – 20</span></td><td>340.903.688</td><td>212.064.124</td><td>326.294.621</td><td>286.993.634</td><td>324.271.442</td><td>364.591.166</td><td>300.662.046</td><td>356.831.625</td><td class="hi">380.483.496</td><td>223.439.978</td><td>189.487.763</td><td>–</td><td class="fx cum">3.306.023.583</td><td class="fx cum">26,6%</td></tr><tr class="tot" data-k="tot"><td class="l">Tổng tháng <span class="ko">월 합계</span></td><td class="fx">1.043.613.137</td><td class="fx">1.278.423.991</td><td class="fx">1.124.369.237</td><td class="fx">1.203.582.725</td><td class="fx">977.419.291</td><td class="fx">1.469.575.343</td><td class="fx">1.307.993.861</td><td class="fx">1.260.733.887</td><td class="fx">1.153.038.892</td><td class="fx">904.250.234</td><td class="fx">722.855.159</td><td class="fx">–</td><td class="fx cum">12.445.855.757</td><td class="fx cum">100,0%</td></tr><tr class="mom" data-k="mom"><td class="l" style="font-weight:500">% so tháng trước <span class="ko">전월 대비</span></td><td class="fx">–</td><td class="fx up">▲ 22,5%</td><td class="fx dn">▼ 12,1%</td><td class="fx up">▲ 7,0%</td><td class="fx dn">▼ 18,8%</td><td class="fx up">▲ 50,4%</td><td class="fx dn">▼ 11,0%</td><td class="fx dn">▼ 3,6%</td><td class="fx dn">▼ 8,5%</td><td class="fx dn">▼ 21,6%</td><td class="fx dn">▼ 20,1%</td><td class="fx">–</td><td class="fx cum">–</td><td class="fx cum">–</td></tr></tbody>
+    </table></div>
+    <div class="note">Nguồn: sổ phụ TK 627710 – Chi phí tiền điện phục vụ sản xuất (제) 전기료), bộ phận Lắp ráp MX, theo ngày hạch toán (G/L Date). * 12월: chưa phát sinh. Ô <span style="color:var(--bad);font-weight:700">đỏ</span> = kỳ cao nhất trong năm của từng dòng. Lưu ý: 3 bút toán 11월 đang ghi diễn giải và số chứng từ của kỳ 10월 (GL2610020017 / GL2610120022 / GL2610300081) và có số lẻ thập phân – cần kế toán kiểm tra lại.</div>
+    <div class="pgrid">
+      <div class="subc">
+        <div class="subc-h"><h3><span class="ko">전기료 차수별 추이</span><span class="psep"> · </span><span class="pvn">Tiền điện theo kỳ</span></h3>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Kỳ 1 (21 – 02)</span><span><i style="background:var(--s3)"></i>Kỳ 2 (03 – 12)</span><span><i style="background:var(--s4)"></i>Kỳ 3 (13 – 20)</span></div></div>
+        <div class="chart" style="height:250px"><canvas id="cElec" width="1342" height="250" style="display: block; box-sizing: border-box; height: 250px; width: 1342px;"></canvas></div>
+      </div>
+      <div class="side"><div class="sd-t">누계 · Lũy kế 1–11월</div><div class="sd-big"><b id="sdElBig">12.445.855.757</b><small>₫</small></div><div class="sd-rows" id="sdElRows"><div><span>Cao nhất · 최고</span><b class="r">6월 · 1.469.575.343</b></div><div><span>Thấp nhất · 최저</span><b class="g">11월 · 722.855.159</b></div><div><span>Bình quân/tháng</span><b class="">1.131.441.432</b></div><div><span>Tỷ trọng Kỳ 1</span><b class="">38,6%</b></div><div><span>11월 so 10월</span><b class="g">-20,1%</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 05 Actions ===== -->
+<section class="panel" id="sec06">
+  <div class="ph"><div class="pt"><span class="pbar"></span><span class="pno">06</span><span class="ko">개선 방안</span><span class="psep"> · </span><span class="pvn">Đề xuất hành động</span></div></div>
+  <div class="pb">
+  <div class="act">
+    <div class="act-item">
+      <div class="n">1</div>
+      <div><h4>Gắn số lao động thời vụ với kế hoạch sản lượng tuần</h4><p>Thời vụ đạt 228% kế hoạch trong khi doanh thu giảm. Đề xuất duyệt tuyển thời vụ theo công thức: nhu cầu giờ công = sản lượng kế hoạch × ST chuẩn ÷ giờ làm/người; báo cáo vượt định mức hàng tuần.</p></div>
+      <div class="o">Phụ trách<b>Lắp ráp + HR</b></div>
+      <div class="prio h">ƯU TIÊN CAO</div>
+    </div>
+    <div class="act-item">
+      <div class="n">2</div>
+      <div><h4>Đặt trần tỷ lệ chi phí cố định/doanh thu ≤ 75%</h4><p>Tỷ lệ Q3 = 99%. Theo dõi chỉ tiêu này trên dashboard tháng, kích hoạt rà soát khi vượt 85% hai tháng liên tiếp.</p></div>
+      <div class="o">Phụ trách<b>Quản lý SX / Kế toán</b></div>
+      <div class="prio h">ƯU TIÊN CAO</div>
+    </div>
+    <div class="act-item">
+      <div class="n">3</div>
+      <div><h4>Rà soát tiêu thụ điện ngoài giờ sản xuất</h4><p>Điện/doanh thu tăng từ 5,8% lên 9,7%. Kiểm tra phụ tải nền (máy nén khí, chiếu sáng, điều hòa) khi line dừng; lập lịch tắt thiết bị theo ca.</p></div>
+      <div class="o">Phụ trách<b>Bảo trì / Facility</b></div>
+      <div class="prio m">TRUNG BÌNH</div>
+    </div>
+    <div class="act-item">
+      <div class="n">4</div>
+      <div><h4>Lập kế hoạch &amp; ngân sách sửa chữa thiết bị</h4><p>Khoản 1.499.800.000 ₫ phát sinh 6–9월 chưa có trong kế hoạch và chưa vào lũy kế. Tách PM định kỳ và sửa chữa đột xuất, đưa vào ngân sách 2027.</p></div>
+      <div class="o">Phụ trách<b>Bảo trì / Kế toán</b></div>
+      <div class="prio m">TRUNG BÌNH</div>
+    </div>
+  </div>
+
+  </div>
+</section>
+
+<div class="foot">
+  <span>Nguồn: Bảng chi phí cố định 조립, sổ phụ tiền điện TK 627710, dữ liệu xuất kho VTTH &amp; Bảng KPI Lắp ráp MX (đơn vị đồng). Số liệu tỷ lệ do bộ phận phân tích tính lại.</span>
+  <span class="ko">조립 고정비 보고서 · 2026</span>
+</div>
+</div>
+
+<script type="application/json" id="embeddedState">{"v":1,"tpl":5,"savedAt":1796377034784,"OV":{},"edits":{"tFix":"\n      \u003ccolgroup>\u003ccol class=\"c-name\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-cum\">\u003ccol class=\"c-pct\">\u003c/colgroup>\n      \u003cthead>\u003ctr>\u003cth style=\"text-align:left\">Hạng mục \u003cspan class=\"ko\">항목\u003c/span>\u003c/th>\u003cth class=\"mth\" data-m=\"0\">1월\u003c/th>\u003cth class=\"mth\" data-m=\"1\">2월\u003c/th>\u003cth class=\"mth\" data-m=\"2\">3월\u003c/th>\u003cth class=\"mth\" data-m=\"3\">4월\u003c/th>\u003cth class=\"mth\" data-m=\"4\">5월\u003c/th>\u003cth class=\"mth\" data-m=\"5\">6월\u003c/th>\u003cth class=\"mth\" data-m=\"6\">7월\u003c/th>\u003cth class=\"mth\" data-m=\"7\">8월\u003c/th>\u003cth class=\"mth\" data-m=\"8\">9월\u003c/th>\u003cth class=\"mth\" data-m=\"9\">10월*\u003c/th>\u003cth class=\"mth\" data-m=\"10\">11월\u003c/th>\u003cth class=\"mth\" data-m=\"11\">12월\u003c/th>\u003cth data-role=\"cum\">Lũy kế 1–11월 \u003cspan class=\"ko\">누계\u003c/span>\u003c/th>\u003cth data-role=\"share\">Tỷ trọng \u003cspan class=\"ko\">비중\u003c/span>\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody id=\"detBody\">\u003ctr data-k=\"lnk-lab\">\u003ctd class=\"l\">Nhân công\u003cspan class=\"ko\">인건비\u003c/span>\u003c/td>\u003ctd class=\"fx\">10.360.765.940\u003c/td>\u003ctd class=\"fx hi\">13.685.590.407\u003c/td>\u003ctd class=\"fx\">12.454.022.619\u003c/td>\u003ctd class=\"fx\">12.064.545.391\u003c/td>\u003ctd class=\"fx\">6.508.896.108\u003c/td>\u003ctd class=\"fx\">9.476.840.582\u003c/td>\u003ctd class=\"fx\">9.623.303.437\u003c/td>\u003ctd class=\"fx\">10.631.594.465\u003c/td>\u003ctd class=\"fx\">10.197.214.767\u003c/td>\u003ctd class=\"fx m10\">3.098.275.170\u003c/td>\u003ctd class=\"fx lo\">3.939.666.871\u003c/td>\u003ctd class=\"fx m10\">–\u003c/td>\u003ctd class=\"fx cum\">102.040.715.757\u003c/td>\u003ctd class=\"fx cum\">83,6%\u003c/td>\u003c/tr>\u003ctr data-k=\"lnk-el\">\u003ctd class=\"l\">Tiền điện\u003cspan class=\"ko\">전기료\u003c/span>\u003c/td>\u003ctd class=\"fx\">1.043.613.137\u003c/td>\u003ctd class=\"fx\">1.278.423.991\u003c/td>\u003ctd class=\"fx\">1.124.369.237\u003c/td>\u003ctd class=\"fx\">1.203.582.725\u003c/td>\u003ctd class=\"fx\">977.419.291\u003c/td>\u003ctd class=\"fx hi\">1.469.575.343\u003c/td>\u003ctd class=\"fx\">1.307.993.861\u003c/td>\u003ctd class=\"fx\">1.260.733.887\u003c/td>\u003ctd class=\"fx\">1.153.038.892\u003c/td>\u003ctd class=\"fx m10\">904.250.234\u003c/td>\u003ctd class=\"fx lo\">722.855.159\u003c/td>\u003ctd class=\"fx m10\">–\u003c/td>\u003ctd class=\"fx cum\">12.445.855.757\u003c/td>\u003ctd class=\"fx cum\">10,2%\u003c/td>\u003c/tr>\u003ctr data-k=\"lnk-st\">\u003ctd class=\"l\">Văn phòng phẩm / VTTH\u003cspan class=\"ko\">소모품비\u003c/span>\u003c/td>\u003ctd class=\"fx\">66.418.449\u003c/td>\u003ctd class=\"fx\">223.128.352\u003c/td>\u003ctd class=\"fx\">184.574.499\u003c/td>\u003ctd class=\"fx\">93.665.972\u003c/td>\u003ctd class=\"fx\">78.023.622\u003c/td>\u003ctd class=\"fx\">154.475.120\u003c/td>\u003ctd class=\"fx hi\">264.121.582\u003c/td>\u003ctd class=\"fx\">257.516.770\u003c/td>\u003ctd class=\"fx\">149.410.010\u003c/td>\u003ctd class=\"fx m10\">64.044.250\u003c/td>\u003ctd class=\"fx lo\">56.880.825\u003c/td>\u003ctd class=\"fx m10\">–\u003c/td>\u003ctd class=\"fx cum\">1.592.259.451\u003c/td>\u003ctd class=\"fx cum\">1,3%\u003c/td>\u003c/tr>\u003ctr data-k=\"re\">\u003ctd class=\"l\">Thuê thiết bị\u003cspan class=\"ko\">설비 임대\u003c/span>\u003c/td>\u003ctd>476.900.000\u003c/td>\u003ctd class=\"hi\">554.000.000\u003c/td>\u003ctd class=\"hi\">554.000.000\u003c/td>\u003ctd>499.600.000\u003c/td>\u003ctd>439.000.000\u003c/td>\u003ctd>389.500.000\u003c/td>\u003ctd>389.500.000\u003c/td>\u003ctd>389.500.000\u003c/td>\u003ctd class=\"\">272.000.000\u003c/td>\u003ctd class=\"m10\">254.500.000\u003c/td>\u003ctd class=\"lo\">254.500.000\u003c/td>\u003ctd class=\"m10\">–\u003c/td>\u003ctd class=\"fx cum\">4.473.000.000\u003c/td>\u003ctd class=\"fx cum\">3,7%\u003c/td>\u003c/tr>\u003ctr data-k=\"rp\">\u003ctd class=\"l\">Sửa chữa thiết bị\u003cspan class=\"ko\">설비 수리\u003c/span>\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>345.500.000\u003c/td>\u003ctd class=\"lo\">328.100.000\u003c/td>\u003ctd class=\"hi\">437.600.000\u003c/td>\u003ctd>388.600.000\u003c/td>\u003ctd class=\"m10\">–\u003c/td>\u003ctd class=\"\">–\u003c/td>\u003ctd class=\"m10\">–\u003c/td>\u003ctd class=\"fx cum\">1.499.800.000\u003c/td>\u003ctd class=\"fx cum\">1,2%\u003c/td>\u003c/tr>\u003ctr class=\"tot\" data-k=\"tot\">\u003ctd class=\"l\">Tổng cộng \u003cspan class=\"ko\">합계\u003c/span>\u003c/td>\u003ctd class=\"fx\">11.947.697.526\u003c/td>\u003ctd class=\"fx\">15.741.142.750\u003c/td>\u003ctd class=\"fx\">14.316.966.355\u003c/td>\u003ctd class=\"fx\">13.861.394.088\u003c/td>\u003ctd class=\"fx\">8.003.339.021\u003c/td>\u003ctd class=\"fx\">11.835.891.045\u003c/td>\u003ctd class=\"fx\">11.913.018.880\u003c/td>\u003ctd class=\"fx\">12.976.945.122\u003c/td>\u003ctd class=\"fx\">12.160.263.669\u003c/td>\u003ctd class=\"fx m10\">4.321.069.654\u003c/td>\u003ctd class=\"fx\">4.973.902.855\u003c/td>\u003ctd class=\"fx m10\">–\u003c/td>\u003ctd class=\"fx cum\">122.051.630.965\u003c/td>\u003ctd class=\"fx cum\">100,0%\u003c/td>\u003c/tr>\u003ctr class=\"ratio\" data-k=\"rev\">\u003ctd class=\"l\" style=\"font-weight:500\">Doanh thu SX thực hiện\u003c/td>\u003ctd>17.999.146.583\u003c/td>\u003ctd>19.842.367.777\u003c/td>\u003ctd>24.618.693.192\u003c/td>\u003ctd>14.990.644.798\u003c/td>\u003ctd>12.797.670.331\u003c/td>\u003ctd>13.201.573.252\u003c/td>\u003ctd>12.802.480.481\u003c/td>\u003ctd>12.655.015.853\u003c/td>\u003ctd>11.898.860.527\u003c/td>\u003ctd class=\"m10\">5.834.296.611\u003c/td>\u003ctd class=\"\">4.260.552.563\u003c/td>\u003ctd class=\"\">–\u003c/td>\u003ctd class=\"fx cum\">150.901.301.968\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003c/tr>\u003ctr class=\"ratio\" data-k=\"ratio\">\u003ctd class=\"l\" style=\"font-weight:500\">CP cố định / Doanh thu\u003c/td>\u003ctd class=\"fx\">66,4%\u003c/td>\u003ctd class=\"fx\">79,3%\u003c/td>\u003ctd class=\"fx\">58,2%\u003c/td>\u003ctd class=\"fx\">92,5%\u003c/td>\u003ctd class=\"fx\">62,5%\u003c/td>\u003ctd class=\"fx\">89,7%\u003c/td>\u003ctd class=\"fx\">93,1%\u003c/td>\u003ctd class=\"fx\">102,5%\u003c/td>\u003ctd class=\"fx\">102,2%\u003c/td>\u003ctd class=\"fx m10\">74,1%\u003c/td>\u003ctd class=\"fx\">116,7%\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx cum\">80,9%\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003c/tr>\u003c/tbody>\n    ","tLab":"\n      \u003ccolgroup>\u003ccol class=\"c-name\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-cum\">\u003ccol class=\"c-pct\">\u003c/colgroup>\n      \u003cthead>\u003ctr>\u003cth style=\"text-align:left\">Hạng mục \u003cspan class=\"ko\">항목\u003c/span>\u003c/th>\u003cth class=\"mth\" data-m=\"0\">1월\u003c/th>\u003cth class=\"mth\" data-m=\"1\">2월\u003c/th>\u003cth class=\"mth\" data-m=\"2\">3월\u003c/th>\u003cth class=\"mth\" data-m=\"3\">4월\u003c/th>\u003cth class=\"mth\" data-m=\"4\">5월\u003c/th>\u003cth class=\"mth\" data-m=\"5\">6월\u003c/th>\u003cth class=\"mth\" data-m=\"6\">7월\u003c/th>\u003cth class=\"mth\" data-m=\"7\">8월\u003c/th>\u003cth class=\"mth\" data-m=\"8\">9월\u003c/th>\u003cth class=\"mth\" data-m=\"9\">10월*\u003c/th>\u003cth class=\"mth\" data-m=\"10\">11월\u003c/th>\u003cth class=\"mth\" data-m=\"11\">12월\u003c/th>\u003cth data-role=\"cum\">Lũy kế 1–11월 \u003cspan class=\"ko\">누계\u003c/span>\u003c/th>\u003cth data-role=\"share\">Tỷ trọng \u003cspan class=\"ko\">비중\u003c/span>\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody id=\"labBody\">\u003ctr data-k=\"lab\">\u003ctd class=\"l\">Nhân công\u003cspan class=\"ko\">인건비\u003c/span>\u003c/td>\u003ctd class=\"fx\">10.360.765.940\u003c/td>\u003ctd class=\"fx hi\">13.685.590.407\u003c/td>\u003ctd class=\"fx\">12.454.022.619\u003c/td>\u003ctd class=\"fx\">12.064.545.391\u003c/td>\u003ctd class=\"fx\">6.508.896.108\u003c/td>\u003ctd class=\"fx\">9.476.840.582\u003c/td>\u003ctd class=\"fx\">9.623.303.437\u003c/td>\u003ctd class=\"fx\">10.631.594.465\u003c/td>\u003ctd class=\"fx\">10.197.214.767\u003c/td>\u003ctd class=\"fx m10\">3.098.275.170\u003c/td>\u003ctd class=\"fx lo\">3.939.666.871\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx cum\">102.040.715.757\u003c/td>\u003ctd class=\"fx cum\">83,6%\u003c/td>\u003c/tr>\u003ctr data-k=\"cf\">\u003ctd class=\"l ind\">Chính thức\u003c/td>\u003ctd>7.895.681.500\u003c/td>\u003ctd>7.332.756.007\u003c/td>\u003ctd>6.492.887.208\u003c/td>\u003ctd>5.966.279.791\u003c/td>\u003ctd>6.508.896.108\u003c/td>\u003ctd>5.961.435.782\u003c/td>\u003ctd>6.950.090.437\u003c/td>\u003ctd>7.602.395.665\u003c/td>\u003ctd>7.668.526.767\u003c/td>\u003ctd class=\"m10\">2.587.382.170\u003c/td>\u003ctd class=\"\">3.939.666.871\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">68.905.998.306\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003c/tr>\u003ctr data-k=\"tv\">\u003ctd class=\"l ind\">Thời vụ\u003c/td>\u003ctd>2.465.084.440\u003c/td>\u003ctd>6.352.834.400\u003c/td>\u003ctd>5.961.135.411\u003c/td>\u003ctd>6.098.265.600\u003c/td>\u003ctd>–\u003c/td>\u003ctd>3.515.404.800\u003c/td>\u003ctd>2.673.213.000\u003c/td>\u003ctd>3.029.198.800\u003c/td>\u003ctd>2.528.688.000\u003c/td>\u003ctd class=\"m10\">510.893.000\u003c/td>\u003ctd class=\"\">–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">33.134.717.451\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003c/tr>\u003c/tbody>\n    ","tVpp":"\n      \u003ccolgroup>\u003ccol class=\"c-name\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-cum\">\u003ccol class=\"c-pct\">\u003c/colgroup>\n      \u003cthead>\u003ctr>\u003cth style=\"text-align:left\">Loại chi phí \u003cspan class=\"ko\">비용 항목\u003c/span>\u003c/th>\u003cth class=\"mth\" data-m=\"0\">1월\u003c/th>\u003cth class=\"mth\" data-m=\"1\">2월\u003c/th>\u003cth class=\"mth\" data-m=\"2\">3월\u003c/th>\u003cth class=\"mth\" data-m=\"3\">4월\u003c/th>\u003cth class=\"mth\" data-m=\"4\">5월\u003c/th>\u003cth class=\"mth\" data-m=\"5\">6월\u003c/th>\u003cth class=\"mth\" data-m=\"6\">7월\u003c/th>\u003cth class=\"mth\" data-m=\"7\">8월\u003c/th>\u003cth class=\"mth\" data-m=\"8\">9월\u003c/th>\u003cth class=\"mth\" data-m=\"9\">10월*\u003c/th>\u003cth class=\"mth\" data-m=\"10\">11월\u003c/th>\u003cth class=\"mth\" data-m=\"11\">12월\u003c/th>\u003cth data-role=\"cum\">Tổng \u003cspan class=\"ko\">합계\u003c/span>\u003c/th>\u003cth data-role=\"share\">Tỷ trọng\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody id=\"vppBody\">\u003ctr class=\"grp\" data-k=\"grp\">\u003ctd colspan=\"15\">Vật tư tiêu hao \u003cspan class=\"ko\" style=\"font-weight:500\">소모품\u003c/span>\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Bảo hộ lao động \u003cspan class=\"ko\">보호구\u003c/span>\u003c/td>\u003ctd>22.313.500\u003c/td>\u003ctd>44.478.000\u003c/td>\u003ctd>41.724.000\u003c/td>\u003ctd>28.733.510\u003c/td>\u003ctd>24.634.450\u003c/td>\u003ctd>43.122.600\u003c/td>\u003ctd class=\"hi\">86.407.400\u003c/td>\u003ctd>75.956.860\u003c/td>\u003ctd>43.364.200\u003c/td>\u003ctd>18.749.580\u003c/td>\u003ctd>16.276.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">445.760.100\u003c/td>\u003ctd class=\"fx cum\">28,0%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">CCDC – Công cụ dụng cụ \u003cspan class=\"ko\">작업용품\u003c/span>\u003c/td>\u003ctd>26.958.860\u003c/td>\u003ctd>17.785.400\u003c/td>\u003ctd>27.793.582\u003c/td>\u003ctd>28.443.100\u003c/td>\u003ctd>22.980.382\u003c/td>\u003ctd class=\"hi\">37.356.850\u003c/td>\u003ctd>31.930.832\u003c/td>\u003ctd>16.735.800\u003c/td>\u003ctd>20.690.000\u003c/td>\u003ctd>6.082.900\u003c/td>\u003ctd>6.219.056\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">242.976.762\u003c/td>\u003ctd class=\"fx cum\">15,3%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Dụng cụ khác \u003cspan class=\"ko\">잡자재품\u003c/span>\u003c/td>\u003ctd>4.611.000\u003c/td>\u003ctd>35.310.000\u003c/td>\u003ctd class=\"hi\">53.632.300\u003c/td>\u003ctd>9.572.600\u003c/td>\u003ctd>13.716.600\u003c/td>\u003ctd>15.764.650\u003c/td>\u003ctd>18.034.140\u003c/td>\u003ctd>25.455.610\u003c/td>\u003ctd>22.374.000\u003c/td>\u003ctd>11.587.600\u003c/td>\u003ctd>10.947.257\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">221.005.757\u003c/td>\u003ctd class=\"fx cum\">13,9%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Dụng cụ phát sinh \u003cspan class=\"ko\">단발성 구매\u003c/span>\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"hi\">79.400.000\u003c/td>\u003ctd>3.400.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>3.225.000\u003c/td>\u003ctd>2.125.000\u003c/td>\u003ctd>78.215.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>6.200.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">172.565.000\u003c/td>\u003ctd class=\"fx cum\">10,8%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Hóa chất \u003cspan class=\"ko\">화학물질\u003c/span>\u003c/td>\u003ctd>1.220.000\u003c/td>\u003ctd>1.900.000\u003c/td>\u003ctd>4.200.000\u003c/td>\u003ctd>9.885.000\u003c/td>\u003ctd>1.280.000\u003c/td>\u003ctd>3.120.000\u003c/td>\u003ctd class=\"hi\">97.680.000\u003c/td>\u003ctd>10.560.000\u003c/td>\u003ctd>2.480.000\u003c/td>\u003ctd>13.586.000\u003c/td>\u003ctd>16.318.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">162.229.000\u003c/td>\u003ctd class=\"fx cum\">10,2%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">VPP – Văn phòng phẩm \u003cspan class=\"ko\">사무용품\u003c/span>\u003c/td>\u003ctd>7.410.500\u003c/td>\u003ctd>9.727.000\u003c/td>\u003ctd>16.024.000\u003c/td>\u003ctd>13.986.150\u003c/td>\u003ctd>13.200.880\u003c/td>\u003ctd>14.934.020\u003c/td>\u003ctd>15.740.710\u003c/td>\u003ctd class=\"hi\">29.514.190\u003c/td>\u003ctd>9.035.810\u003c/td>\u003ctd>6.687.170\u003c/td>\u003ctd>4.692.512\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">140.952.942\u003c/td>\u003ctd class=\"fx cum\">8,9%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Đồ tĩnh điện \u003cspan class=\"ko\">정전기 용품\u003c/span>\u003c/td>\u003ctd>–\u003c/td>\u003ctd>18.400.000\u003c/td>\u003ctd class=\"hi\">35.875.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>34.500.000\u003c/td>\u003ctd>300.000\u003c/td>\u003ctd>12.800.000\u003c/td>\u003ctd>18.280.000\u003c/td>\u003ctd>90.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">120.245.000\u003c/td>\u003ctd class=\"fx cum\">7,6%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Máy văn phòng \u003cspan class=\"ko\">사무기기\u003c/span>\u003c/td>\u003ctd>–\u003c/td>\u003ctd>11.600.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>4.050.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"hi\">32.010.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">47.660.000\u003c/td>\u003ctd class=\"fx cum\">3,0%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Mực in, thiết bị máy tính \u003cspan class=\"ko\">인쇄용품\u003c/span>\u003c/td>\u003ctd>2.249.089\u003c/td>\u003ctd class=\"hi\">2.745.452\u003c/td>\u003ctd>1.211.117\u003c/td>\u003ctd>2.378.612\u003c/td>\u003ctd>1.626.000\u003c/td>\u003ctd>1.892.000\u003c/td>\u003ctd>1.660.000\u003c/td>\u003ctd>1.958.000\u003c/td>\u003ctd>1.106.000\u003c/td>\u003ctd>862.000\u003c/td>\u003ctd>2.428.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">20.116.270\u003c/td>\u003ctd class=\"fx cum\">1,3%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Thiết bị điện tử khác \u003cspan class=\"ko\">기타 전자기기\u003c/span>\u003c/td>\u003ctd>–\u003c/td>\u003ctd>1.250.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>5.510.000\u003c/td>\u003ctd class=\"hi\">5.720.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">12.480.000\u003c/td>\u003ctd class=\"fx cum\">0,8%\u003c/td>\u003c/tr>\u003ctr data-k=\"item\">\u003ctd class=\"l\" style=\"font-weight:500\">Tiếp khách \u003cspan class=\"ko\">접객\u003c/span>\u003c/td>\u003ctd class=\"hi\">1.655.500\u003c/td>\u003ctd>532.500\u003c/td>\u003ctd>714.500\u003c/td>\u003ctd>667.000\u003c/td>\u003ctd>585.310\u003c/td>\u003ctd>560.000\u003c/td>\u003ctd>683.500\u003c/td>\u003ctd>601.310\u003c/td>\u003ctd>70.000\u003c/td>\u003ctd>199.000\u003c/td>\u003ctd>–\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">6.268.620\u003c/td>\u003ctd class=\"fx cum\">0,4%\u003c/td>\u003c/tr>\u003ctr class=\"tot\" data-k=\"tot\">\u003ctd class=\"l\">Tổng cộng \u003cspan class=\"ko\">합계\u003c/span>\u003c/td>\u003ctd class=\"fx\">66.418.449\u003c/td>\u003ctd class=\"fx\">223.128.352\u003c/td>\u003ctd class=\"fx\">184.574.499\u003c/td>\u003ctd class=\"fx\">93.665.972\u003c/td>\u003ctd class=\"fx\">78.023.622\u003c/td>\u003ctd class=\"fx\">154.475.120\u003c/td>\u003ctd class=\"fx\">264.121.582\u003c/td>\u003ctd class=\"fx\">257.516.770\u003c/td>\u003ctd class=\"fx\">149.410.010\u003c/td>\u003ctd class=\"fx\">64.044.250\u003c/td>\u003ctd class=\"fx\">56.880.825\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx cum\">1.592.259.451\u003c/td>\u003ctd class=\"fx cum\">100,0%\u003c/td>\u003c/tr>\u003c/tbody>\n    ","tElec":"\n      \u003ccolgroup>\u003ccol class=\"c-name\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-m\">\u003ccol class=\"c-cum\">\u003ccol class=\"c-pct\">\u003c/colgroup>\n      \u003cthead>\u003ctr>\u003cth style=\"text-align:left\">Kỳ ghi nhận \u003cspan class=\"ko\">차수\u003c/span>\u003c/th>\u003cth class=\"mth\" data-m=\"0\">1월\u003c/th>\u003cth class=\"mth\" data-m=\"1\">2월\u003c/th>\u003cth class=\"mth\" data-m=\"2\">3월\u003c/th>\u003cth class=\"mth\" data-m=\"3\">4월\u003c/th>\u003cth class=\"mth\" data-m=\"4\">5월\u003c/th>\u003cth class=\"mth\" data-m=\"5\">6월\u003c/th>\u003cth class=\"mth\" data-m=\"6\">7월\u003c/th>\u003cth class=\"mth\" data-m=\"7\">8월\u003c/th>\u003cth class=\"mth\" data-m=\"8\">9월\u003c/th>\u003cth class=\"mth\" data-m=\"9\">10월*\u003c/th>\u003cth class=\"mth\" data-m=\"10\">11월\u003c/th>\u003cth class=\"mth\" data-m=\"11\">12월\u003c/th>\u003cth data-role=\"cum\">Tổng \u003cspan class=\"ko\">합계\u003c/span>\u003c/th>\u003cth data-role=\"share\">Tỷ trọng\u003c/th>\u003c/tr>\u003c/thead>\n      \u003ctbody id=\"elecBody\">\u003ctr data-k=\"ky\">\u003ctd class=\"l\" style=\"font-weight:600\">Kỳ 1 \u003cspan class=\"ko\">1차 · ngày 21 – 02\u003c/span>\u003c/td>\u003ctd>328.041.875\u003c/td>\u003ctd>575.025.028\u003c/td>\u003ctd>350.294.612\u003c/td>\u003ctd>497.749.619\u003c/td>\u003ctd>317.677.886\u003c/td>\u003ctd class=\"hi\">608.245.592\u003c/td>\u003ctd>521.850.229\u003c/td>\u003ctd>495.591.253\u003c/td>\u003ctd>450.019.790\u003c/td>\u003ctd>383.016.123\u003c/td>\u003ctd>273.799.452\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">4.801.311.459\u003c/td>\u003ctd class=\"fx cum\">38,6%\u003c/td>\u003c/tr>\u003ctr data-k=\"ky\">\u003ctd class=\"l\" style=\"font-weight:600\">Kỳ 2 \u003cspan class=\"ko\">2차 · ngày 03 – 12\u003c/span>\u003c/td>\u003ctd>374.667.574\u003c/td>\u003ctd>491.334.839\u003c/td>\u003ctd>447.780.004\u003c/td>\u003ctd>418.839.472\u003c/td>\u003ctd>335.469.963\u003c/td>\u003ctd class=\"hi\">496.738.585\u003c/td>\u003ctd>485.481.586\u003c/td>\u003ctd>408.311.009\u003c/td>\u003ctd>322.535.606\u003c/td>\u003ctd>297.794.133\u003c/td>\u003ctd>259.567.944\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">4.338.520.715\u003c/td>\u003ctd class=\"fx cum\">34,9%\u003c/td>\u003c/tr>\u003ctr data-k=\"ky\">\u003ctd class=\"l\" style=\"font-weight:600\">Kỳ 3 \u003cspan class=\"ko\">3차 · ngày 13 – 20\u003c/span>\u003c/td>\u003ctd>340.903.688\u003c/td>\u003ctd>212.064.124\u003c/td>\u003ctd>326.294.621\u003c/td>\u003ctd>286.993.634\u003c/td>\u003ctd>324.271.442\u003c/td>\u003ctd>364.591.166\u003c/td>\u003ctd>300.662.046\u003c/td>\u003ctd>356.831.625\u003c/td>\u003ctd class=\"hi\">380.483.496\u003c/td>\u003ctd>223.439.978\u003c/td>\u003ctd>189.487.763\u003c/td>\u003ctd>–\u003c/td>\u003ctd class=\"fx cum\">3.306.023.583\u003c/td>\u003ctd class=\"fx cum\">26,6%\u003c/td>\u003c/tr>\u003ctr class=\"tot\" data-k=\"tot\">\u003ctd class=\"l\">Tổng tháng \u003cspan class=\"ko\">월 합계\u003c/span>\u003c/td>\u003ctd class=\"fx\">1.043.613.137\u003c/td>\u003ctd class=\"fx\">1.278.423.991\u003c/td>\u003ctd class=\"fx\">1.124.369.237\u003c/td>\u003ctd class=\"fx\">1.203.582.725\u003c/td>\u003ctd class=\"fx\">977.419.291\u003c/td>\u003ctd class=\"fx\">1.469.575.343\u003c/td>\u003ctd class=\"fx\">1.307.993.861\u003c/td>\u003ctd class=\"fx\">1.260.733.887\u003c/td>\u003ctd class=\"fx\">1.153.038.892\u003c/td>\u003ctd class=\"fx\">904.250.234\u003c/td>\u003ctd class=\"fx\">722.855.159\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx cum\">12.445.855.757\u003c/td>\u003ctd class=\"fx cum\">100,0%\u003c/td>\u003c/tr>\u003ctr class=\"mom\" data-k=\"mom\">\u003ctd class=\"l\" style=\"font-weight:500\">% so tháng trước \u003cspan class=\"ko\">전월 대비\u003c/span>\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx up\">▲ 22,5%\u003c/td>\u003ctd class=\"fx dn\">▼ 12,1%\u003c/td>\u003ctd class=\"fx up\">▲ 7,0%\u003c/td>\u003ctd class=\"fx dn\">▼ 18,8%\u003c/td>\u003ctd class=\"fx up\">▲ 50,4%\u003c/td>\u003ctd class=\"fx dn\">▼ 11,0%\u003c/td>\u003ctd class=\"fx dn\">▼ 3,6%\u003c/td>\u003ctd class=\"fx dn\">▼ 8,5%\u003c/td>\u003ctd class=\"fx dn\">▼ 21,6%\u003c/td>\u003ctd class=\"fx dn\">▼ 20,1%\u003c/td>\u003ctd class=\"fx\">–\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003ctd class=\"fx cum\">–\u003c/td>\u003c/tr>\u003c/tbody>\n    "},"dirty":true}</script>
+<script>
+/* ===== State bootstrap (runs before render) ===== */
+const LS_STATE='lr-fixcost-2026-state', LS_VER='lr-fixcost-2026-versions';
+const store={
+  get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+function loadState(){
+  let emb=null;
+  try{const el=document.getElementById('embeddedState');if(el&&el.textContent.trim())emb=JSON.parse(el.textContent)}catch(e){}
+  const loc=store.get(LS_STATE);
+  if(loc&&emb)return (loc.savedAt||0)>=(emb.savedAt||0)?loc:emb;
+  return loc||emb||{v:1,savedAt:0,OV:{},edits:{}};
+}
+const TPL=5;
+
+/* ===== i18n + currency core ===== */
+const LS_PREF='lr-fixcost-2026-prefs';
+const PREF=Object.assign({lang:'vi',cur:'VND',rate:19},store.get(LS_PREF)||{});
+const I18N=[["Mục lục", "목차", "Contents"], ["Báo cáo · 보고서", "보고서", "Report"], ["Chỉ số tổng hợp", "핵심 지표", "Key indicators"], ["Chi phí cố định – Bộ phận Lắp ráp", "조립 고정비 현황", "Fixed Costs – Assembly Dept."], ["Chi phí cố định", "고정비", "Fixed costs"], ["Chi phí nhân công", "인건비", "Labor cost"], ["Văn phòng phẩm / Vật tư tiêu hao", "소모품비", "Office supplies / Consumables"], ["Văn phòng phẩm / VTTH", "소모품비", "Supplies / Consumables"], ["Văn phòng phẩm/VTTH", "소모품비", "Supplies/Consumables"], ["Tiền điện theo kỳ", "차수별 전기료", "Electricity by period"], ["Chi phí tiền điện theo kỳ", "차수별 전기료", "Electricity cost by period"], ["Đề xuất hành động", "개선 방안", "Action plan"], ["Sửa tay", "수기 수정", "Manual edit"], ["Dữ liệu", "데이터", "Data"], ["Nhập dữ liệu · 업로드", "업로드", "Import"], ["Upload dữ liệu (CSV/Excel)", "데이터 업로드 (CSV/Excel)", "Upload data (CSV/Excel)"], ["Nạp file Excel gốc (tự động)", "원본 엑셀 자동 반영", "Load source Excel (auto)"], ["Sao lưu · 백업", "백업", "Backup"], ["Sao lưu dữ liệu", "데이터 백업", "Back up data"], ["Khôi phục từ file sao lưu", "백업 파일 복원", "Restore from backup file"], ["Lịch sử phiên bản", "버전 기록", "Version history"], ["Khôi phục dữ liệu gốc báo cáo", "원본 데이터로 초기화", "Reset to original data"], ["Xuất / Tải về", "내보내기", "Export / Download"], ["Tải về · 다운로드", "다운로드", "Download"], ["Xuất Excel", "엑셀 내보내기", "Export Excel"], ["Tải HTML mới nhất", "최신 HTML 다운로드", "Download latest HTML"], ["In / Xuất PDF", "인쇄/PDF", "Print / PDF"], ["Chưa có thay đổi", "변경 없음", "No changes"], ["Đã lưu", "저장됨", "Saved"], ["Thêm/Xóa dòng·cột", "행·열 삽입/삭제", "Insert/Delete row·col"], ["Dòng · 행", "행", "Rows"], ["Cột · 열", "열", "Columns"], ["Thêm dòng phía trên", "위에 행 삽입", "Insert row above"], ["Thêm dòng phía dưới", "아래에 행 삽입", "Insert row below"], ["Xóa dòng đang chọn", "선택 행 삭제", "Delete selected rows"], ["Thêm cột bên trái", "왼쪽에 열 삽입", "Insert column left"], ["Thêm cột bên phải", "오른쪽에 열 삽입", "Insert column right"], ["Xóa cột đang chọn", "선택 열 삭제", "Delete selected columns"], ["Hòa ô / Bỏ hòa", "셀 병합/분할", "Merge / Unmerge"], ["Hòa ô đã chọn", "선택 셀 병합", "Merge selected cells"], ["Bỏ hòa ô", "셀 분할", "Unmerge cells"], ["Mặc định", "기본", "Default"], ["BÁO CÁO BAN GIÁM ĐỐC ·", "경영진 보고", "EXECUTIVE REPORT ·"], ["Kỳ báo cáo: Tháng 1 – Tháng 10/2026", "보고 기간: 2026년 1~10월", "Period: Jan – Oct 2026"], ["Đơn vị:", "단위:", "Unit:"], ["Ngày lập: 04/12/2026", "작성일: 2026.12.04", "Prepared: 04 Dec 2026"], ["Bộ phận:", "부서:", "Department:"], ["Lắp ráp MX (조립)", "조립 MX", "Assembly MX"], ["Phạm vi:", "범위:", "Scope:"], ["Nhân công · Điện · Văn phòng phẩm/VTTH · Thuê TB · Sửa chữa TB", "인건비 · 전기료 · 소모품비 · 설비 임대 · 설비 수리", "Labor · Electricity · Supplies · Equipment rental · Equipment repair"], ["Tháng 10:", "10월:", "October:"], ["số liệu lũy kế giữa tháng, chưa chốt", "월중 누계, 미마감", "month-to-date, not closed"], ["Tổng chi phí cố định", "고정비 합계", "Total fixed cost"], ["Bình quân", "평균", "Avg"], ["/tháng", "/월", "/month"], ["Cao nhất", "최고", "Highest"], ["Thấp nhất", "최저", "Lowest"], ["Xem phân tích", "분석 보기", "View analysis"], ["Thời vụ", "계약직", "Seasonal"], ["Chính thức", "정규직", "Permanent"], ["Tỷ lệ CP cố định / Doanh thu", "매출 대비 고정비율", "Fixed cost / Revenue"], ["Mức trần đề xuất", "제안 상한", "Proposed cap"], ["vượt", "초과", "over"], ["đạt", "달성", "met"], ["Tiền điện", "전기료", "Electricity"], ["Kỳ 1 chiếm", "1차 비중", "Period 1 share"], ["VPP / VTTH", "소모품비", "Supplies"], ["Bảo hộ lao động", "보호구", "PPE"], ["단위 : VND · Đơn vị: VND", "단위 : VND", "Unit: VND"], ["Hạng mục", "항목", "Item"], ["Lũy kế", "누계", "YTD"], ["Tỷ trọng", "비중", "Share"], ["Nhân công", "인건비", "Labor"], ["Thuê thiết bị", "설비 임대", "Equipment rental"], ["Sửa chữa thiết bị", "설비 수리", "Equipment repair"], ["Tổng cộng", "합계", "Total"], ["Doanh thu SX thực hiện", "생산 매출 실적", "Production revenue"], ["CP cố định / Doanh thu", "고정비 / 매출", "Fixed cost / Revenue"], ["* 10월: số liệu lũy kế giữa tháng, chưa chốt. Ô", "* 10월: 월중 누계, 미마감.", "* Oct: month-to-date, not closed."], ["đỏ", "빨강", "Red"], ["xanh", "초록", "green"], ["= tháng cao nhất,", "= 최고월,", "= highest month,"], ["= thấp nhất (1–9월) của từng hạng mục. 11월: hiện mới có số tiền điện và VPP/VTTH, các khoản khác chưa có dữ liệu nên chưa tính tổng tháng và chưa cộng vào lũy kế; 12월 chưa phát sinh. Lũy kế tính lại từ số tháng, có bao gồm chi phí sửa chữa TB. Tiền điện lấy từ sổ phụ TK 627710 và VPP/VTTH từ dữ liệu xuất kho (số chính xác đến đồng); nhân công chính thức/thời vụ từ bảng KPI Lắp ráp MX (chính xác đến đồng; 10월 là lũy kế giữa tháng); thuê và sửa chữa thiết bị từ bảng chi phí cố định (nguồn làm tròn đến triệu đồng). Lưu ý: trong bảng KPI gốc, cột Tóm tắt ghi NC chính thức 65.327.047.391 ₫ và thời vụ 33.465.891.640 ₫, cao hơn tổng các tháng (64.966.331.435 ₫ / 33.134.717.451 ₫) đúng bằng chênh lệch tháng 3 – cần kiểm tra lại số 3월.", "= 항목별 최저(1~9월). 11월: 전기료·소모품비만 집계되어 월 합계 및 누계에 미반영; 12월 미발생. 누계는 월별 합산(설비 수리 포함). 전기료는 627710 계정 보조원장, 소모품비는 출고 데이터(원 단위); 정규직/계약직 인건비는 조립 MX KPI표(원 단위, 10월은 월중 누계); 설비 임대·수리는 고정비표(백만 원 단위 반올림). 참고: KPI 원본 요약 열의 정규직 65.327.047.391 ₫, 계약직 33.465.891.640 ₫는 월 합계(64.966.331.435 ₫ / 33.134.717.451 ₫)보다 3월 차이만큼 큼 – 3월 수치 확인 필요.", "= lowest (Jan–Sep) per item. Nov: only electricity and supplies available, so not included in the monthly total or YTD; Dec not yet incurred. YTD is the sum of months, incl. equipment repair. Electricity from ledger account 627710 and supplies from warehouse issue data (exact to the dong); permanent/seasonal labor from the Assembly MX KPI sheet (exact; Oct is month-to-date); equipment rental and repair from the fixed-cost sheet (rounded to million). Note: the KPI sheet summary shows permanent labor 65.327.047.391 ₫ and seasonal 33.465.891.640 ₫, above the sum of months (64.966.331.435 ₫ / 33.134.717.451 ₫) by exactly the March difference – please verify March."], ["Cơ cấu chi phí cố định theo tháng", "월별 고정비 구성", "Monthly fixed-cost mix"], ["NC chính thức", "정규직 인건비", "Permanent labor"], ["NC thời vụ", "계약직 인건비", "Seasonal labor"], ["Sửa chữa TB + VPP", "설비 수리 + 소모품", "Repair + supplies"], ["Bình quân/tháng", "월평균", "Monthly avg"], ["Tỷ trọng nhân công", "인건비 비중", "Labor share"], ["10월 chưa chốt – không xét cao/thấp", "10월 미마감 – 최고/최저 제외", "Oct not closed – excluded from high/low"], ["Nguồn: bảng KPI Lắp ráp MX (thực hiện, chính xác đến đồng). * 10월: lũy kế giữa tháng, chưa chốt; 11–12월 chưa có dữ liệu. Ô", "출처: 조립 MX KPI표(실적, 원 단위). * 10월: 월중 누계, 미마감; 11~12월 데이터 없음.", "Source: Assembly MX KPI sheet (actuals, exact). * Oct: month-to-date; Nov–Dec no data yet."], ["= thấp nhất (1–9월). Tỷ trọng = tỷ lệ trên tổng chi phí cố định.", "= 최저(1~9월). 비중 = 고정비 합계 대비.", "= lowest (Jan–Sep). Share = % of total fixed cost."], ["Nhân công thực hiện vs mục tiêu", "인건비 실적 vs 계획", "Labor actual vs target"], ["Chính thức (TH)", "정규직(실적)", "Permanent (actual)"], ["Thời vụ (TH)", "계약직(실적)", "Seasonal (actual)"], ["Tổng mục tiêu", "계획 합계", "Total target"], ["Lũy kế nhân công", "인건비 누계", "Labor YTD"], ["Tổng · TH/MT", "합계 · 달성률", "Total · Actual/Target"], ["TH/MT", "달성률", "Act/Tgt"], ["Tỷ trọng thời vụ", "계약직 비중", "Seasonal share"], ["Thời vụ 1–4월 phát sinh 20,9 tỷ khi chưa có kế hoạch", "계약직 1~4월 계획 없이 209억 동 발생", "Seasonal labor Jan–Apr: 20.9 bn VND spent without a plan"], ["Loại chi phí", "비용 항목", "Cost type"], ["Tổng", "합계", "Total"], ["Vật tư tiêu hao", "소모품", "Consumables"], ["CCDC – Công cụ dụng cụ", "작업용품", "Tools & supplies"], ["Dụng cụ khác", "잡자재품", "Other tools"], ["Dụng cụ phát sinh", "단발성 구매", "One-off purchases"], ["Hóa chất", "화학물질", "Chemicals"], ["VPP – Văn phòng phẩm", "사무용품", "Stationery"], ["Đồ tĩnh điện", "정전기 용품", "ESD supplies"], ["Máy văn phòng", "사무기기", "Office equipment"], ["Mực in, thiết bị máy tính", "인쇄용품", "Printer ink & IT supplies"], ["Thiết bị điện tử khác", "기타 전자기기", "Other electronics"], ["Tiếp khách", "접객", "Hospitality"], ["Nguồn: dữ liệu xuất kho bộ phận Lắp ráp MX (file lap_rap.xls, 2.138 dòng, 02/01–28/11/2026). * 12월: chưa phát sinh. Ô", "출처: 조립 MX 출고 데이터(lap_rap.xls, 2,138행, 2026.01.02~11.28). * 12월: 미발생.", "Source: Assembly MX warehouse issue data (lap_rap.xls, 2,138 rows, 02 Jan–28 Nov 2026). * Dec: not yet incurred."], ["= tháng cao nhất của từng loại. Lưu ý: 3월 theo dữ liệu xuất kho là 184.574.499 ₫, bảng chi phí cố định gốc ghi 175.000.000 ₫ (lệch 9.574.499 ₫); báo cáo dùng số xuất kho.", "= 항목별 최고월. 참고: 3월 출고 데이터 184.574.499 ₫, 고정비 원본표 175.000.000 ₫(차이 9.574.499 ₫); 출고 데이터 기준.", "= highest month per type. Note: March per issue data is 184.574.499 ₫ vs 175.000.000 ₫ in the fixed-cost sheet (diff 9.574.499 ₫); issue data used."], ["Chi phí VPP/VTTH theo tháng", "월별 소모품비", "Monthly supplies cost"], ["Tổng tháng", "월 합계", "Monthly total"], ["Tháng cao nhất", "최고월", "Highest month"], ["Nhóm lớn nhất", "최대 항목", "Largest group"], ["Nhóm thứ 2", "2위 항목", "2nd group"], ["Kỳ ghi nhận", "차수", "Billing period"], ["Kỳ 1", "1차", "Period 1"], ["Kỳ 2", "2차", "Period 2"], ["Kỳ 3", "3차", "Period 3"], ["% so tháng trước", "전월 대비", "% vs prev. month"], ["Nguồn: sổ phụ TK 627710 – Chi phí tiền điện phục vụ sản xuất (제) 전기료), bộ phận Lắp ráp MX, theo ngày hạch toán (G/L Date). * 12월: chưa phát sinh. Ô", "출처: 627710 계정 보조원장 – 제) 전기료, 조립 MX, 전표일(G/L Date) 기준. * 12월: 미발생.", "Source: ledger account 627710 – production electricity, Assembly MX, by G/L date. * Dec: not yet incurred."], ["= kỳ cao nhất trong năm của từng dòng. Lưu ý: 3 bút toán 11월 đang ghi diễn giải và số chứng từ của kỳ 10월 (GL2610020017 / GL2610120022 / GL2610300081) và có số lẻ thập phân – cần kế toán kiểm tra lại.", "= 행별 연중 최고 차수. 참고: 11월 전표 3건이 10월 적요·전표번호(GL2610020017 / GL2610120022 / GL2610300081)로 기재되고 소수점 금액 포함 – 회계 확인 필요.", "= highest period of the year per row. Note: 3 November entries carry October descriptions and voucher numbers (GL2610020017 / GL2610120022 / GL2610300081) and decimal amounts – accounting to verify."], ["Tỷ trọng Kỳ 1", "1차 비중", "Period 1 share"], ["so", "대비", "vs"], ["Gắn số lao động thời vụ với kế hoạch sản lượng tuần", "계약직 인원을 주간 생산계획과 연동", "Tie seasonal headcount to the weekly production plan"], ["Thời vụ đạt 228% kế hoạch trong khi doanh thu giảm. Đề xuất duyệt tuyển thời vụ theo công thức: nhu cầu giờ công = sản lượng kế hoạch × ST chuẩn ÷ giờ làm/người; báo cáo vượt định mức hàng tuần.", "계약직 인건비가 계획 대비 228%인 반면 매출은 감소. 소요 공수 = 계획 생산량 × 표준 ST ÷ 1인 근무시간 기준으로 채용 승인, 초과 시 주간 보고.", "Seasonal labor reached 228% of plan while revenue fell. Approve hiring by: required man-hours = planned output × standard ST ÷ hours per worker; report overruns weekly."], ["Phụ trách", "담당", "Owner"], ["Lắp ráp + HR", "조립 + 인사", "Assembly + HR"], ["ƯU TIÊN CAO", "높음", "HIGH"], ["TRUNG BÌNH", "보통", "MEDIUM"], ["Đặt trần tỷ lệ chi phí cố định/doanh thu ≤ 75%", "매출 대비 고정비율 상한 75% 설정", "Cap fixed cost / revenue at ≤ 75%"], ["Tỷ lệ Q3 = 99%. Theo dõi chỉ tiêu này trên dashboard tháng, kích hoạt rà soát khi vượt 85% hai tháng liên tiếp.", "3분기 99%. 월간 대시보드로 관리하고 2개월 연속 85% 초과 시 점검.", "Q3 ratio = 99%. Track monthly on the dashboard; trigger a review after two consecutive months above 85%."], ["Quản lý SX / Kế toán", "생산관리 / 회계", "Production control / Accounting"], ["Rà soát tiêu thụ điện ngoài giờ sản xuất", "비가동 시간 전력 사용 점검", "Review power use outside production hours"], ["Điện/doanh thu tăng từ 5,8% lên 9,7%. Kiểm tra phụ tải nền (máy nén khí, chiếu sáng, điều hòa) khi line dừng; lập lịch tắt thiết bị theo ca.", "매출 대비 전기료 5.8% → 9.7% 상승. 라인 정지 시 기저부하(컴프레서·조명·공조) 점검, 교대별 설비 차단 일정 수립.", "Electricity/revenue rose from 5.8% to 9.7%. Check base load (compressors, lighting, HVAC) when lines stop; schedule shutdowns by shift."], ["Bảo trì / Facility", "보전 / 시설", "Maintenance / Facility"], ["Lập kế hoạch & ngân sách sửa chữa thiết bị", "설비 수리 계획 및 예산 수립", "Plan & budget equipment repairs"], ["Khoản 1.499.800.000 ₫ phát sinh 6–9월 chưa có trong kế hoạch và chưa vào lũy kế. Tách PM định kỳ và sửa chữa đột xuất, đưa vào ngân sách 2027.", "6~9월 발생 1.499.800.000 ₫는 계획에 없었음. 정기 PM과 돌발 수리를 구분하여 2027년 예산에 반영.", "1.499.800.000 ₫ incurred Jun–Sep was unplanned. Separate scheduled PM from breakdown repairs and include in the 2027 budget."], ["Bảo trì / Kế toán", "보전 / 회계", "Maintenance / Accounting"], ["Nguồn: Bảng chi phí cố định 조립, sổ phụ tiền điện TK 627710, dữ liệu xuất kho VTTH & Bảng KPI Lắp ráp MX (đơn vị đồng). Số liệu tỷ lệ do bộ phận phân tích tính lại.", "출처: 조립 고정비표, 전기료 보조원장(627710), 소모품 출고 데이터, 조립 MX KPI표(원 단위). 비율은 분석 부서 재계산.", "Sources: Assembly fixed-cost sheet, electricity ledger 627710, supplies issue data & Assembly MX KPI sheet (VND). Ratios recalculated by the analysis team."], ["Tổng tháng:", "월 합계:", "Monthly total:"], ["Tổng:", "합계:", "Total:"], ["TH/MT tổng:", "합계 달성률:", "Total act/tgt:"], ["Mục tiêu", "계획", "Target"], ["Thực hiện", "실적", "Actual"], ["누계 · Lũy kế nhân công", "인건비 누계", "Labor YTD"], ["누계 · Lũy kế", "누계", "YTD"], ["Cao nhất · 최고", "최고", "Highest"], ["Thấp nhất · 최저", "최저", "Lowest"], ["고정비 TOTAL", "고정비 TOTAL", "FIXED COST TOTAL"], ["인건비 TOTAL", "인건비 TOTAL", "LABOR TOTAL"], ["고정비율", "고정비율", "FIXED-COST RATIO"], ["전기료 TOTAL", "전기료 TOTAL", "ELECTRICITY TOTAL"], ["소모품비 TOTAL", "소모품비 TOTAL", "SUPPLIES TOTAL"], ["BQ", "평균", "avg"], ["Tỷ giá quy đổi", "환율 설정", "Exchange rate"], ["Hủy", "취소", "Cancel"], ["Lưu tỷ giá", "저장", "Save"], ["NGÔN NGỮ", "언어", "LANGUAGE"], ["NHÂN CÔNG", "인건비", "LABOR"]].sort((a,b)=>b[0].length-a[0].length).map(([vi,ko,en])=>({vi,ko,en,re:new RegExp('(?<![\\p{L}\\p{N}])'+vi.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}])','gu')}));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function TR(s,lang){lang=lang||PREF.lang;if(lang==='vi'||!s)return s;let out=s;const tok=[];
+  for(const e of I18N){if(out.indexOf(e.vi)<0)continue;out=out.replace(e.re,()=>{tok.push(lang==='ko'?e.ko:e.en);return '\u0001'+(tok.length-1)+'\u0002'})}
+  out=out.replace(/\u0001(\d+)\u0002/g,(_,i)=>tok[+i]);
+  if(lang==='en'){out=out.replace(/(\d{1,2})–(\d{1,2})월/g,(_,a,b)=>MON[a-1]+'–'+MON[b-1]).replace(/(\d{1,2})월/g,(_,a)=>MON[a-1]||a)}
+  return out}
+const curSym=()=>PREF.cur==='KRW'?'₩':'₫';
+const LOC=()=>PREF.lang==='vi'?'vi-VN':'en-US';
+function MONEYN(v){return (PREF.cur==='KRW'?Math.round(v/PREF.rate):v).toLocaleString(LOC(),{maximumFractionDigits:0})}
+function MONEY(v){return MONEYN(v)+' '+curSym()}
+function AX(v){const x=PREF.cur==='KRW'?v/PREF.rate:v;const f=n=>n.toLocaleString(LOC(),{maximumFractionDigits:1});
+  if(PREF.lang==='ko')return f(x/1e8)+'억';if(PREF.lang==='en')return f(x/1e9)+' bn';return f(x/1e9)+' tỷ'}
+
+const STATE=loadState();
+if((STATE.tpl||1)!==TPL){STATE.edits={};STATE.tpl=TPL}
+const OV=STATE.OV||{};
+
+const M=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const sum=a=>a.reduce((x,y)=>x+(y||0),0);
+const fmt=(v,d=0)=>(+v).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=a=>{const r=(a||[]).slice(0,12);while(r.length<12)r.push(null);return r.map(v=>v==null||v===0?null:v)};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={s1:css('--s1'),s2:css('--s2'),s3:css('--s3'),s4:css('--s4'),s5:css('--s5'),navy:css('--navy-2'),bad:css('--bad'),t2:css('--text-2'),line:css('--line')};
+
+/* ---------- initial data ---------- */
+const D0={
+  cf:[7895681500,7332756007,6492887208,5966279791,6508896108,5961435782,6950090437,7602395665,7668526767,2587382170],
+  tv:[2465084440,6352834400,5961135411,6098265600,0,3515404800,2673213000,3029198800,2528688000,510893000],
+  re:[476.9,554,554,499.6,439,389.5,389.5,389.5,272,254.5].map(v=>Math.round(v*1e6)),
+  rp:[0,0,0,0,0,345.5,328.1,437.6,388.6,0].map(v=>Math.round(v*1e6)),
+  rev:[17999146583,19842367777,24618693192,14990644798,12797670331,13201573252,12802480481,12655015853,11898860527,5834296611],
+};
+const V=OV.V||[["Bảo hộ lao động", "보호구", [22313500, 44478000, 41724000, 28733510, 24634450, 43122600, 86407400, 75956860, 43364200, 18749580, 16276000, 0]], ["CCDC – Công cụ dụng cụ", "작업용품", [26958860, 17785400, 27793582, 28443100, 22980382, 37356850, 31930832, 16735800, 20690000, 6082900, 6219056, 0]], ["Dụng cụ khác", "잡자재품", [4611000, 35310000, 53632300, 9572600, 13716600, 15764650, 18034140, 25455610, 22374000, 11587600, 10947257, 0]], ["Dụng cụ phát sinh", "단발성 구매", [0, 79400000, 3400000, 0, 0, 3225000, 2125000, 78215000, 0, 6200000, 0, 0]], ["Hóa chất", "화학물질", [1220000, 1900000, 4200000, 9885000, 1280000, 3120000, 97680000, 10560000, 2480000, 13586000, 16318000, 0]], ["VPP – Văn phòng phẩm", "사무용품", [7410500, 9727000, 16024000, 13986150, 13200880, 14934020, 15740710, 29514190, 9035810, 6687170, 4692512, 0]], ["Đồ tĩnh điện", "정전기 용품", [0, 18400000, 35875000, 0, 0, 34500000, 300000, 12800000, 18280000, 90000, 0, 0]], ["Máy văn phòng", "사무기기", [0, 11600000, 0, 0, 0, 0, 4050000, 0, 32010000, 0, 0, 0]], ["Mực in, thiết bị máy tính", "인쇄용품", [2249089, 2745452, 1211117, 2378612, 1626000, 1892000, 1660000, 1958000, 1106000, 862000, 2428000, 0]], ["Thiết bị điện tử khác", "기타 전자기기", [0, 1250000, 0, 0, 0, 0, 5510000, 5720000, 0, 0, 0, 0]], ["Tiếp khách", "접객", [1655500, 532500, 714500, 667000, 585310, 560000, 683500, 601310, 70000, 199000, 0, 0]]];
+const E=OV.E||[[328041875, 575025028, 350294612, 497749619, 317677886, 608245592, 521850229, 495591253, 450019790, 383016123, 273799452, null], [374667574, 491334839, 447780004, 418839472, 335469963, 496738585, 485481586, 408311009, 322535606, 297794133, 259567944, null], [340903688, 212064124, 326294621, 286993634, 324271442, 364591166, 300662046, 356831625, 380483496, 223439978, 189487763, null]];
+const LB={cfT:[11320200000,11320200000,12524400000,8709600000,11502600000,6569025823,7328007000,7648501000,8464119000,5720195000],
+ tvT:[0,0,0,0,0,4709120001,2689632000,3311100000,3151487000,693001000]};
+const PART0=[9]; // 10월 = month-to-date
+
+/* ---------- table builders (inputs + empty formula cells) ---------- */
+const monthTh=()=>M.map((m,i)=>`<th class="mth" data-m="${i}">${m}${PART0.includes(i)?'*':''}</th>`).join('');
+const valTds=a=>pad(a).map(v=>`<td>${v==null?'–':fmt(v)}</td>`).join('');
+const fxTds=n=>Array(n).fill('<td class="fx"></td>').join('');
+const tail=()=>'<td class="fx cum"></td><td class="fx cum"></td>';
+const fxRow=()=>fxTds(12)+tail();
+function setHead(t,first,cum,share){const th=t.querySelector('thead tr');th.innerHTML=`<th style="text-align:left">${first}</th>`+monthTh()+`<th data-role="cum">${cum}</th><th data-role="share">${share}</th>`}
+// fixed
+setHead(tFix,'Hạng mục <span class="ko">항목</span>','Lũy kế <span class="ko">누계</span>','Tỷ trọng <span class="ko">비중</span>');
+detBody.innerHTML=
+ `<tr data-k="lnk-lab"><td class="l">Nhân công<span class="ko">인건비</span></td>${fxRow()}</tr>`+
+ `<tr data-k="lnk-el"><td class="l">Tiền điện<span class="ko">전기료</span></td>${fxRow()}</tr>`+
+ `<tr data-k="lnk-st"><td class="l">Văn phòng phẩm / VTTH<span class="ko">소모품비</span></td>${fxRow()}</tr>`+
+ `<tr data-k="re"><td class="l">Thuê thiết bị<span class="ko">설비 임대</span></td>${valTds(D0.re)}${tail()}</tr>`+
+ `<tr data-k="rp"><td class="l">Sửa chữa thiết bị<span class="ko">설비 수리</span></td>${valTds(D0.rp)}${tail()}</tr>`+
+ `<tr class="tot" data-k="tot"><td class="l">Tổng cộng <span class="ko">합계</span></td>${fxRow()}</tr>`+
+ `<tr class="ratio" data-k="rev"><td class="l" style="font-weight:500">Doanh thu SX thực hiện</td>${valTds(D0.rev)}${tail()}</tr>`+
+ `<tr class="ratio" data-k="ratio"><td class="l" style="font-weight:500">CP cố định / Doanh thu</td>${fxRow()}</tr>`;
+// labor
+setHead(tLab,'Hạng mục <span class="ko">항목</span>','Lũy kế <span class="ko">누계</span>','Tỷ trọng <span class="ko">비중</span>');
+labBody.innerHTML=`<tr data-k="lab"><td class="l">Nhân công<span class="ko">인건비</span></td>${fxRow()}</tr>`+
+ `<tr data-k="cf"><td class="l ind">Chính thức</td>${valTds(D0.cf)}${tail()}</tr>`+
+ `<tr data-k="tv"><td class="l ind">Thời vụ</td>${valTds(D0.tv)}${tail()}</tr>`;
+// supplies
+setHead(tVpp,'Loại chi phí <span class="ko">비용 항목</span>','Tổng <span class="ko">합계</span>','Tỷ trọng');
+vppBody.innerHTML=`<tr class="grp" data-k="grp"><td colspan="15">Vật tư tiêu hao <span class="ko" style="font-weight:500">소모품</span></td></tr>`+
+ V.map(([n,ko,a])=>`<tr data-k="item"><td class="l" style="font-weight:500">${n} <span class="ko">${ko}</span></td>${valTds(a)}${tail()}</tr>`).join('')+
+ `<tr class="tot" data-k="tot"><td class="l">Tổng cộng <span class="ko">합계</span></td>${fxRow()}</tr>`;
+// electricity
+setHead(tElec,'Kỳ ghi nhận <span class="ko">차수</span>','Tổng <span class="ko">합계</span>','Tỷ trọng');
+const eName=[['Kỳ 1','1차','21 – 02'],['Kỳ 2','2차','03 – 12'],['Kỳ 3','3차','13 – 20']];
+elecBody.innerHTML=E.map((r,k)=>`<tr data-k="ky"><td class="l" style="font-weight:600">${eName[k][0]} <span class="ko">${eName[k][1]} · ngày ${eName[k][2]}</span></td>${valTds(r)}${tail()}</tr>`).join('')+
+ `<tr class="tot" data-k="tot"><td class="l">Tổng tháng <span class="ko">월 합계</span></td>${fxRow()}</tr>`+
+ `<tr class="mom" data-k="mom"><td class="l" style="font-weight:500">% so tháng trước <span class="ko">전월 대비</span></td>${fxRow()}</tr>`;
+
+/* ---------- table reading / writing ---------- */
+function smartNum(txt){let s=String(txt==null?'':txt).replace(/[₩₫$\s\u00a0]|VND|KRW|đ/gi,'').replace(/[▲▼]/g,'');if(!s||/^[–-]$/.test(s)||/^n\/a$/i.test(s))return null;
+  let neg=false;if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1)}let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+  if(!/^-?[\d.,]+$/.test(s))return null;if(s.startsWith('-')){neg=!neg;s=s.slice(1)}
+  const hasD=s.includes('.'),hasC=s.includes(',');
+  if(hasD&&hasC){const dec=s.lastIndexOf('.')>s.lastIndexOf(',')?'.':',';const th=dec==='.'?',':'.';s=s.split(th).join('').replace(dec,'.')}
+  else if(hasD||hasC){const sep=hasD?'.':',';const parts=s.split(sep);
+    if(parts.length>2||(parts[1].length===3&&parts[0].length<=3&&parts[0]!=='0'))s=parts.join('');else s=parts.join('.')}
+  let n=parseFloat(s);if(isNaN(n))return null;if(neg)n=-n;return pct?n/100:n}
+function parseVN(txt){return smartNum(txt);let s=(txt||'').replace(/[₩₫\s▲▼]/g,'');if(!s||/^[–-]$/.test(s)||s==='n/a')return null;let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+  if(!/^-?[\d.,]+$/.test(s))return null;s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?null:(pct?n/100:n)}
+function layout(t){const g=[];[...t.rows].forEach((tr,r)=>{g[r]=g[r]||[];let c=0;[...tr.cells].forEach(td=>{while(g[r][c])c++;for(let i=0;i<td.rowSpan;i++)for(let j=0;j<td.colSpan;j++)(g[r+i]=g[r+i]||[])[c+j]=td;td._r=r;td._c=c;c+=td.colSpan})});
+  const hr=t.tHead.rows.length-1, cols={m:Array(12).fill(null),cum:null,share:null,part:Array(12).fill(false)};
+  (g[hr]||[]).forEach((th,c)=>{if(!th||th._c!==c)return;if(th.dataset.m!=null){cols.m[+th.dataset.m]=c;cols.part[+th.dataset.m]=th.textContent.includes('*')}else if(th.dataset.role)cols[th.dataset.role]=c});
+  const rows=[...t.tBodies[0].rows].map(tr=>{const r=tr.rowIndex;const cell=c=>{const x=c==null?null:g[r][c];return x&&x._r===r&&x._c===c?x:null};return{tr,k:tr.dataset.k||'',cell}});
+  return{cols,rows}}
+const rowVals=(L,row)=>L.cols.m.map(c=>{const x=row.cell(c);return x?parseVN(x.textContent):null});
+function put(x,v,kind){if(!x)return;const t=v==null||!isFinite(v)?'–':kind==='pct'?fmt(v*100,1)+'%':fmt(Math.round(v));if(x.textContent!==t)x.textContent=t}
+function paintRow(L,row,vals,opt={}){const ok=vals.map((v,i)=>v!=null&&!L.cols.part[i]);const cand=vals.filter((v,i)=>ok[i]&&v>0);const mx=Math.max(...cand),mn=Math.min(...cand);
+  L.cols.m.forEach((c,i)=>{const x=row.cell(c);if(!x)return;x.classList.remove('hi','lo','m10');if(L.cols.part[i]&&!opt.noGray)x.classList.add('m10');
+    if(opt.hl&&ok[i]&&cand.length>1){if(vals[i]===mx)x.classList.add('hi');else if(opt.lo&&vals[i]===mn)x.classList.add('lo')}})}
+const addA=(a,b)=>a.map((v,i)=>v==null&&b[i]==null?null:(v||0)+(b[i]||0));
+const nul12=()=>Array(12).fill(null);
+
+/* ---------- recalc: tables → model → formula cells, charts, cards ---------- */
+let MDL=null;
+function recalc(){
+  if(window.i18nIsDefault&&!window.i18nIsDefault())return; // read only in VI/VND
+  const md={};
+  // labor
+  let L=layout(tLab);md.part=L.cols.part;
+  md.cf=nul12();md.tv=nul12();md.lab=nul12();
+  L.rows.forEach(r=>{if(r.k==='lab')return;const v=rowVals(L,r);md.lab=addA(md.lab,v);if(r.k==='cf')md.cf=v;else if(r.k==='tv')md.tv=v;else md.tv=addA(md.tv,v);
+    paintRow(L,r,v);put(r.cell(L.cols.cum),sum(v));put(r.cell(L.cols.share),null)});
+  // supplies
+  L=layout(tVpp);md.V=[];md.vTot=nul12();
+  L.rows.forEach(r=>{if(r.k==='grp'||r.k==='tot')return;const v=rowVals(L,r);md.vTot=addA(md.vTot,v);const lab=r.tr.cells[0];md.V.push([lab.childNodes[0]?lab.childNodes[0].textContent.trim():'',v,r])});
+  const vT=sum(md.vTot);
+  md.V.forEach(([n,v,r])=>{paintRow(L,r,v,{hl:true,noGray:true});put(r.cell(L.cols.cum),sum(v));put(r.cell(L.cols.share),vT?sum(v)/vT:null,'pct')});
+  L.rows.filter(r=>r.k==='tot').forEach(r=>{L.cols.m.forEach((c,i)=>put(r.cell(c),md.vTot[i]));put(r.cell(L.cols.cum),vT);put(r.cell(L.cols.share),vT?1:null,'pct')});
+  md.V.sort((a,b)=>sum(b[1])-sum(a[1]));
+  // electricity
+  L=layout(tElec);md.E=[];md.eTot=nul12();
+  L.rows.forEach(r=>{if(r.k==='tot'||r.k==='mom')return;const v=rowVals(L,r);md.E.push(v);md.eTot=addA(md.eTot,v);r._v=v});
+  const eT=sum(md.eTot);
+  L.rows.forEach(r=>{if(r._v){paintRow(L,r,r._v,{hl:true,noGray:true});put(r.cell(L.cols.cum),sum(r._v));put(r.cell(L.cols.share),eT?sum(r._v)/eT:null,'pct')}
+    if(r.k==='tot'){L.cols.m.forEach((c,i)=>put(r.cell(c),md.eTot[i]));put(r.cell(L.cols.cum),eT);put(r.cell(L.cols.share),eT?1:null,'pct')}
+    if(r.k==='mom'){L.cols.m.forEach((c,i)=>{const x=r.cell(c);if(!x)return;const a=md.eTot[i],b=i?md.eTot[i-1]:null;x.classList.remove('up','dn');
+      if(a==null||!b){x.textContent='–';return}const ch=(a/b-1)*100;x.textContent=(ch>0?'▲ ':'▼ ')+fmt(Math.abs(ch),1)+'%';x.classList.add(ch>0?'up':'dn')});put(r.cell(L.cols.cum),null);put(r.cell(L.cols.share),null)}});
+  // fixed
+  L=layout(tFix);md.re=nul12();md.rp=nul12();md.other=nul12();md.rev=nul12();
+  const link={'lnk-lab':md.lab,'lnk-el':md.eTot,'lnk-st':md.vTot};
+  let items=[];let pastTot=false;
+  L.rows.forEach(r=>{if(r.k==='tot'){pastTot=true;return}if(r.k==='rev'){md.rev=rowVals(L,r);r._v=md.rev;return}if(r.k==='ratio')return;if(pastTot)return;
+    let v;if(link[r.k]){v=link[r.k];L.cols.m.forEach((c,i)=>put(r.cell(c),v[i]))}else{v=rowVals(L,r);if(r.k==='re')md.re=v;else if(r.k==='rp')md.rp=v;else md.other=addA(md.other,v)}
+    r._v=v;items.push(r)});
+  md.tot=items.reduce((a,r)=>addA(a,r._v),nul12());md.valid=md.lab.map(v=>v!=null);const msk=a=>a.map((v,i)=>md.valid[i]?v:null);md.excl=md.part.map((p,i)=>p||!md.valid[i]);
+  const T=sum(msk(md.tot));md.T=T;
+  const Lx={...L,cols:{...L.cols,part:md.excl}};items.forEach(r=>{paintRow(Lx,r,r._v,{hl:true,lo:true});put(r.cell(L.cols.cum),sum(msk(r._v)));put(r.cell(L.cols.share),T?sum(msk(r._v))/T:null,'pct')});
+  md.ratio=md.tot.map((v,i)=>v!=null&&md.valid[i]&&md.rev[i]?v/md.rev[i]:null);
+  const both=md.tot.map((v,i)=>v!=null&&md.valid[i]&&md.rev[i]!=null);
+  md.ratioCum=sum(md.tot.filter((_,i)=>both[i]))/(sum(md.rev.filter((_,i)=>both[i]))||NaN);
+  L.rows.forEach(r=>{if(r.k==='tot'){L.cols.m.forEach((c,i)=>{put(r.cell(c),md.tot[i]);const x=r.cell(c);x&&x.classList.toggle('m10',md.excl[i])});put(r.cell(L.cols.cum),T);put(r.cell(L.cols.share),T?1:null,'pct')}
+    if(r.k==='rev'){paintRow(L,r,md.rev);put(r.cell(L.cols.cum),sum(md.rev));put(r.cell(L.cols.share),null)}
+    if(r.k==='ratio'){L.cols.m.forEach((c,i)=>{put(r.cell(c),md.ratio[i],'pct');const x=r.cell(c);x&&x.classList.toggle('m10',L.cols.part[i])});put(r.cell(L.cols.cum),md.ratioCum,'pct');put(r.cell(L.cols.share),null)}});
+  // labor share & total row in labor table
+  L=layout(tLab);L.rows.filter(r=>r.k==='lab').forEach(r=>{L.cols.m.forEach((c,i)=>put(r.cell(c),md.lab[i]));paintRow(L,r,md.lab,{hl:true,lo:true});put(r.cell(L.cols.cum),sum(md.lab));put(r.cell(L.cols.share),T?sum(md.lab)/T:null,'pct')});
+  // cumulative header ranges
+  const last=a=>{let k=-1;a.forEach((v,i)=>{if(v!=null)k=i});return k};
+  md.lastFix=last(md.tot.map((v,i)=>md.valid[i]?v:null));md.lastLab=last(md.lab);md.lastV=last(md.vTot);md.lastE=last(md.eTot);
+  const cumLbl=(t,n)=>{const th=t.querySelector('th[data-role="cum"]');if(th&&th.firstChild&&th.firstChild.nodeType===3)th.firstChild.nodeValue=`Lũy kế 1–${n+1}월 `};
+  cumLbl(tFix,md.lastFix);cumLbl(tLab,md.lastLab);
+  MDL=md;updateViews(md);return md}
+window.recalc=recalc;
+
+/* ---------- charts ---------- */
+Chart.defaults.font.family="'Be Vietnam Pro','Noto Sans KR',sans-serif";
+Chart.defaults.font.size=11.5;Chart.defaults.color=C.t2;
+const grid={color:'#edf0f5',drawTicks:false};
+const tip={backgroundColor:'#14284b',padding:10,titleFont:{weight:'700'},bodySpacing:4,cornerRadius:4,boxPadding:4};
+const barDs=(label,color,top)=>({label,data:[],backgroundColor:color,borderColor:'#fff',borderWidth:{top:2},borderSkipped:'bottom',maxBarThickness:46,...(top?{borderRadius:{topLeft:4,topRight:4}}:{})});
+const stackOpts=(footer)=>({maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>` ${c.dataset.label}: ${MONEY(c.raw||0)}`,footer}}},
+  scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid,border:{display:false},ticks:{callback:v=>AX(v)}}}});
+const CH={};
+CH.stack=new Chart(cStack,{type:'bar',data:{labels:[],datasets:[barDs('NC chính thức',C.s1),barDs('NC thời vụ',C.s2),barDs('Tiền điện',C.s3),barDs('Thuê thiết bị',C.s4),barDs('Sửa chữa TB + VPP',C.s5,1)]},
+  options:stackOpts(it=>TR('Tổng:')+' '+MONEY(MDL.tot[it[0].dataIndex]||0))});
+CH.lab=new Chart(cLab,{data:{labels:[],datasets:[{type:'bar',stack:'a',...barDs('Chính thức (TH)',C.s1)},{type:'bar',stack:'a',...barDs('Thời vụ (TH)',C.s2,1)},
+  {type:'line',label:'Tổng mục tiêu',data:[],borderColor:C.t2,borderDash:[5,4],borderWidth:2,pointRadius:3,pointBackgroundColor:C.t2}]},
+  options:stackOpts(it=>{const i=it[0].dataIndex,t=(LB.cfT[i]||0)+(LB.tvT[i]||0);return t?TR('TH/MT tổng:')+' '+fmt((MDL.lab[i]||0)/t*100,1)+'%':''})});
+CH.vpp=new Chart(cVpp,{type:'bar',data:{labels:[],datasets:[{label:'Tổng tháng',data:[],backgroundColor:[],borderRadius:{topLeft:4,topRight:4},borderSkipped:'bottom',maxBarThickness:46}]},
+  options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tip,callbacks:{label:c=>' '+TR('Tổng:')+' '+MONEY(c.raw||0)}}},
+  scales:{x:{grid:{display:false}},y:{grid,border:{display:false},ticks:{callback:v=>MONEYN(v)}}}}});
+CH.el=new Chart(cElec,{type:'bar',data:{labels:[],datasets:[barDs('Kỳ 1',C.s1),barDs('Kỳ 2',C.s3),barDs('Kỳ 3',C.s4,1)]},
+  options:stackOpts(it=>TR('Tổng tháng:')+' '+MONEY(MDL.eTot[it[0].dataIndex]||0))});
+function setChart(ch,n,labels,data){ch.data.labels=labels.slice(0,n);ch._origLabels=ch.data.labels.slice();ch.data.datasets.forEach((d,k)=>{d.data=(data[k]||[]).slice(0,n)});}
+
+/* ---------- side cards & KPI ---------- */
+const row=(l,v,c='')=>`<div><span>${l}</span><b class="${c}">${v}</b></div>`;
+const lbl=(md,i)=>M[i]+(md.part[i]?'*':'');
+function stats(a,part){const idx=a.map((v,i)=>v!=null&&!part[i]?i:-1).filter(i=>i>=0);const vals=idx.map(i=>a[i]);
+  const iMx=idx[vals.indexOf(Math.max(...vals))],iMn=idx[vals.indexOf(Math.min(...vals))];return{idx,iMx,iMn,avg:vals.length?sum(vals)/vals.length:0,n:vals.length,lastI:idx[idx.length-1],prevI:idx[idx.length-2]}}
+function updateViews(md){
+  const n=Math.max(md.lastFix,md.lastLab)+1, labs=M.map((m,i)=>lbl(md,i));
+  setChart(CH.stack,md.lastFix+1,labs,[md.cf,md.tv,md.eTot,md.re,addA(addA(md.rp,md.vTot),md.other)]);
+  setChart(CH.lab,md.lastLab+1,labs,[md.cf,md.tv,pad(LB.cfT).map((v,i)=>v==null&&!LB.tvT[i]?null:(v||0)+(LB.tvT[i]||0))]);
+  const vn=md.lastV+1, vs=stats(md.vTot,Array(12).fill(false));
+  setChart(CH.vpp,vn,M,[md.vTot]);CH.vpp.data.datasets[0].backgroundColor=md.vTot.slice(0,vn).map((_,i)=>i===vs.iMx?C.s2:C.navy);
+  setChart(CH.el,md.lastE+1,M,md.E.slice(0,3));
+  Object.values(CH).forEach(c=>c.update('none'));
+  const fs=stats(md.tot,md.excl), T=md.T;
+  sdFixBig.textContent=fmt(T);
+  sdFixRows.innerHTML=row('Cao nhất · 최고',`${M[fs.iMx]} · ${fmt(md.tot[fs.iMx])}`,'r')+row('Thấp nhất · 최저',`${M[fs.iMn]} · ${fmt(md.tot[fs.iMn])}`,'g')+
+    row(`Bình quân/tháng (${fs.n} tháng)`,fmt(Math.round(fs.avg)))+row('CP cố định / Doanh thu',fmt(md.ratioCum*100,1)+'%')+row('Tỷ trọng nhân công',fmt(sum(md.lab)/T*100,1)+'%')+
+    (md.part.some(x=>x)?`<div class="sd-note">${md.part.map((p,i)=>p?M[i]:null).filter(Boolean).join(', ')} chưa chốt – không xét cao/thấp${md.tot.some((v,i)=>v!=null&&!md.valid[i])?'; tháng chưa có số nhân công không tính vào lũy kế':''}</div>`:'');
+  const vT=sum(md.vTot);sdVppBig.textContent=fmt(vT);
+  sdVppRows.innerHTML=row('Cao nhất · 최고',`${M[vs.iMx]} · ${fmt(md.vTot[vs.iMx])}`,'r')+row('Thấp nhất · 최저',`${M[vs.iMn]} · ${fmt(md.vTot[vs.iMn])}`,'g')+
+    row('Bình quân/tháng',fmt(Math.round(vs.avg)))+(md.V[0]?row('Nhóm lớn nhất',`${md.V[0][0]} · ${fmt(sum(md.V[0][1])/vT*100,1)}%`):'')+(md.V[1]?row('Nhóm thứ 2',`${md.V[1][0]} · ${fmt(sum(md.V[1][1])/vT*100,1)}%`):'');
+  const es=stats(md.eTot,Array(12).fill(false)), eT=sum(md.eTot), k1=sum(md.E[0]||[]);sdElBig.textContent=fmt(eT);
+  sdElRows.innerHTML=row('Cao nhất · 최고',`${M[es.iMx]} · ${fmt(md.eTot[es.iMx])}`,'r')+row('Thấp nhất · 최저',`${M[es.iMn]} · ${fmt(md.eTot[es.iMn])}`,'g')+
+    row('Bình quân/tháng',fmt(Math.round(es.avg)))+row('Tỷ trọng Kỳ 1',fmt(k1/eT*100,1)+'%')+
+    (es.prevI!=null?(()=>{const c=(md.eTot[es.lastI]/md.eTot[es.prevI]-1)*100;return row(`${M[es.lastI]} so ${M[es.prevI]}`,(c>0?'+':'')+fmt(c,1)+'%',c>0?'r':'g')})():'');
+  const ls=stats(md.lab,md.part), lA=sum(md.lab), lT=sum(LB.cfT)+sum(LB.tvT), tvT=sum(LB.tvT);
+  sdLabBig.textContent=fmt(lA);
+  sdLabRows.innerHTML=row('Chính thức · TH/MT',`${fmt(sum(md.cf))} · ${fmt(sum(md.cf)/sum(LB.cfT)*100,1)}%`,sum(md.cf)>sum(LB.cfT)?'r':'g')+
+    row('Thời vụ · TH/MT',`${fmt(sum(md.tv))} · ${fmt(sum(md.tv)/tvT*100,1)}%`,sum(md.tv)>tvT?'r':'g')+row('Tổng · TH/MT',fmt(lA/lT*100,1)+'%')+
+    row('Cao nhất · 최고',`${M[ls.iMx]} · ${fmt(md.lab[ls.iMx])}`)+row('Tỷ trọng thời vụ',fmt(sum(md.tv)/lA*100,1)+'%');
+  renderKPI(md,fs,ls,vs,es)}
+const ICO={"chart": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/></svg>", "user": "<svg viewBox=\"0 0 24 24\"><circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5\"/><path d=\"M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2\"/></svg>", "pct": "<svg viewBox=\"0 0 24 24\"><path d=\"M19 5L5 19\"/><circle cx=\"7\" cy=\"7\" r=\"2.5\"/><circle cx=\"17\" cy=\"17\" r=\"2.5\"/></svg>", "bolt": "<svg viewBox=\"0 0 24 24\"><path d=\"M13 2L4 14h7l-1 8 9-12h-7z\"/></svg>", "box": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 7l9-4 9 4v10l-9 4-9-4z\"/><path d=\"M3 7l9 4 9-4M12 11v10\"/></svg>"};
+function renderKPI(md,fs,ls,vs,es){
+  const dl=(a,b)=>{if(!a||!b)return{t:'',c:''};const c=(a/b-1)*100;return{t:(c>0?'▲ ':'▼ ')+fmt(Math.abs(c),1)+'%',c:c>0?'up':'dn'}};
+  const dp=(a,b)=>{if(a==null||b==null)return{t:'',c:''};const c=(a-b)*100;return{t:(c>0?'▲ ':'▼ ')+fmt(Math.abs(c),1)+'%p',c:c>0?'up':'dn'}};
+  const vs_=(s)=>s.prevI!=null?`${M[s.lastI]} vs ${M[s.prevI]}`:'';
+  const T=md.T, ratio=md.ratioCum*100, lA=sum(md.lab), lT=sum(LB.cfT)+sum(LB.tvT), tvT=sum(LB.tvT), vT=sum(md.vTot), eT=sum(md.eTot);
+  const rs=stats(md.ratio,md.excl), k1=eT?sum(md.E[0]||[])/eT*100:0, top=md.V[0];
+  const cards=[
+   {c:'teal',ic:'chart',ko:'고정비 TOTAL',vn:`Tổng chi phí cố định 1–${md.lastFix+1}월`,v:fmt(T),u:'₫',bar:Math.min(ratio,100)||0,
+    l1:`Bình quân <b>${fmt(Math.round(fs.avg))}</b> /tháng`,d:dl(md.tot[fs.lastI],md.tot[fs.prevI]),dn:vs_(fs),l2:`Cao nhất ${M[fs.iMx]} · ${fmt(md.tot[fs.iMx]||0)} ₫`,go:'sec02'},
+   {c:'amber',ic:'user',ko:'인건비 TOTAL',vn:`Chi phí nhân công 1–${md.lastLab+1}월`,v:fmt(lA),u:'₫',bar:Math.min(lA/lT*100,100)||0,
+    l1:`TH/MT <b>${fmt(lA/lT*100,1)}%</b> · Thời vụ <b>${fmt(sum(md.tv)/tvT*100,1)}%</b>`,d:dl(md.lab[ls.lastI],md.lab[ls.prevI]),dn:vs_(ls),l2:`Thời vụ ${fmt(sum(md.tv))} ₫ · ${fmt(sum(md.tv)/lA*100,1)}%`,go:'sec03'},
+   {c:'red',ic:'pct',ko:'고정비율',vn:'Tỷ lệ CP cố định / Doanh thu',v:fmt(ratio,1),u:'%',bar:Math.min(ratio,100)||0,
+    l1:`Mức trần đề xuất <b>75%</b> · ${ratio>75?'vượt':'đạt'}`,d:dp(md.ratio[rs.lastI],md.ratio[rs.prevI]),dn:vs_(rs),l2:rs.iMx!=null?`Cao nhất ${M[rs.iMx]} ${fmt(md.ratio[rs.iMx]*100,1)}%`:'',go:'sec02'},
+   {c:'orange',ic:'bolt',ko:'전기료 TOTAL',vn:`Tiền điện 1–${md.lastE+1}월`,v:fmt(eT),u:'₫',bar:k1,
+    l1:`Kỳ 1 chiếm <b>${fmt(k1,1)}%</b> · BQ ${fmt(Math.round(es.avg))}`,d:dl(md.eTot[es.lastI],md.eTot[es.prevI]),dn:vs_(es),l2:`Cao nhất ${M[es.iMx]} · ${fmt(md.eTot[es.iMx]||0)} ₫`,go:'sec05'},
+   {c:'blue',ic:'box',ko:'소모품비 TOTAL',vn:`VPP / VTTH 1–${md.lastV+1}월`,v:fmt(vT),u:'₫',bar:top&&vT?sum(top[1])/vT*100:0,
+    l1:top?`${top[0]} <b>${fmt(sum(top[1])/vT*100,1)}%</b>`:'',d:dl(md.vTot[vs.lastI],md.vTot[vs.prevI]),dn:vs_(vs),l2:`Cao nhất ${M[vs.iMx]} · ${fmt(md.vTot[vs.iMx]||0)} ₫`,go:'sec04'}];
+  kband.innerHTML=cards.map(k=>`<div class="kc kc-${k.c}">
+   <div class="kc-h"><div><div class="kc-ko">${k.ko}</div><div class="kc-vn">${k.vn}</div></div><span class="kc-ic">${ICO[k.ic]}</span></div>
+   <div class="kc-v">${k.v}<small>${k.u}</small></div>
+   <div class="kc-bar"><i style="width:${(+k.bar).toFixed(1)}%"></i></div>
+   <div class="kc-l1"><span>${k.l1}</span><span class="kc-d ${k.d.c}" title="${k.dn}">${k.d.t}</span></div>
+   <div class="kc-l2">${k.l2}<span class="kc-dn">${k.dn}</span></div>
+   <button class="kc-go" data-goto="${k.go}">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div>`).join('');
+  kband.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.goto);window.scrollTo({top:t.getBoundingClientRect().top+scrollY-80,behavior:'smooth'})}))}
+
+</script>
+<script>
+/* ===================== TOOLBAR · EDITING · DATA ===================== */
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const TABLES={tFix:'02 Chi phi co dinh',tLab:'03 Nhan cong',tVpp:'04 VPP-VTTH',tElec:'05 Tien dien'};
+const tableEls=()=>Object.keys(TABLES).map(id=>document.getElementById(id)).filter(Boolean);
+
+/* ---------- toast & status ---------- */
+function toast(msg,type=''){const t=document.createElement('div');t.className='toast '+type;t.textContent=typeof TR==='function'?TR(msg):msg;t.setAttribute('data-noi18n','');$('#toastBox').appendChild(t);setTimeout(()=>t.classList.add('out'),2600);setTimeout(()=>t.remove(),3100)}
+function setStatus(ts){$('#saveStatus').textContent=ts?('Đã lưu '+new Date(ts).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})):'Chưa có thay đổi'}
+
+/* ---------- apply saved edits ---------- */
+function applyEdits(edits){Object.entries(edits||{}).forEach(([id,html])=>{const t=document.getElementById(id);if(t&&html)t.innerHTML=html})}
+applyEdits(STATE.edits); setStatus(STATE.savedAt); if(window.recalc)recalc();
+
+function cleanTableHTML(t){const c=t.cloneNode(true);c.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));c.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));return c.innerHTML}
+function currentState(){const edits=Object.assign({},STATE.edits||{});
+  if(STATE.dirty)tableEls().forEach(t=>edits[t.id]=cleanTableHTML(t));
+  return {v:1,tpl:TPL,savedAt:Date.now(),OV:STATE.OV||{},edits};}
+let saveTimer;
+let rcT;function markDirty(){clearTimeout(rcT);rcT=setTimeout(()=>window.recalc&&recalc(),200);STATE.dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,600)}
+function saveNow(){const s=currentState();STATE.edits=s.edits;STATE.savedAt=s.savedAt;
+  if(store.set(LS_STATE,{v:1,tpl:TPL,savedAt:s.savedAt,OV:s.OV,edits:s.edits,dirty:true}))setStatus(s.savedAt);
+  else $('#saveStatus').textContent='Không lưu được vào trình duyệt – hãy dùng Sao lưu'}
+STATE.dirty=!!STATE.dirty;
+
+/* ---------- versions ---------- */
+function versions(){return store.get(LS_VER)||[]}
+function pushVersion(label){const s=currentState();const v=versions();v.unshift({id:Date.now(),ts:Date.now(),label,state:{v:1,tpl:TPL,savedAt:s.savedAt,OV:s.OV,edits:s.edits,dirty:STATE.dirty}});
+  while(v.length>10)v.pop(); while(v.length&&!store.set(LS_VER,v))v.pop(); if(!v.length)toast('Trình duyệt không cho lưu lịch sử phiên bản – hãy dùng Sao lưu dữ liệu','err')}
+function restoreState(st,msg){store.set(LS_STATE,Object.assign({tpl:TPL},st,{savedAt:Date.now()}));toast(msg||'Đang khôi phục…');setTimeout(()=>location.reload(),500)}
+
+/* ---------- dropdown menus ---------- */
+$$('.dd > .dd-btn').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const dd=b.parentElement;const open=dd.classList.contains('open');$$('.dd.open').forEach(x=>x.classList.remove('open'));if(!open)dd.classList.add('open')}));
+document.addEventListener('click',e=>{if(!e.target.closest('.dd-menu'))$$('.dd.open').forEach(x=>x.classList.remove('open'))});
+$$('.dd-menu [data-act]').forEach(it=>it.addEventListener('click',e=>{e.stopPropagation();$$('.dd.open').forEach(x=>x.classList.remove('open'));ACT[it.dataset.act]&&ACT[it.dataset.act](it)}));
+$$('.rb [data-act]').forEach(it=>it.addEventListener('mousedown',e=>e.preventDefault()));
+$('#btnEdit').addEventListener('click',()=>ACT.edit());
+$$('.rb [data-act]').forEach(it=>it.addEventListener('click',e=>{ACT[it.dataset.act]&&ACT[it.dataset.act](it)}));
+$$('[data-goto]').forEach(it=>it.addEventListener('click',()=>{$$('.dd.open').forEach(x=>x.classList.remove('open'));const t=document.getElementById(it.dataset.goto);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})}));
+
+/* ---------- grid model ---------- */
+function gridOf(t){const g=[];[...t.rows].forEach((tr,r)=>{g[r]=g[r]||[];let c=0;[...tr.cells].forEach(td=>{while(g[r][c])c++;const rs=td.rowSpan||1,cs=td.colSpan||1;for(let i=0;i<rs;i++)for(let j=0;j<cs;j++)(g[r+i]=g[r+i]||[])[c+j]=td;td._r=r;td._c=c;c+=cs})});return g}
+let SEL=null, anchor=null, dragging=false;
+function selCells(){if(!SEL)return[];const g=gridOf(SEL.t),out=new Set();for(let r=SEL.r1;r<=SEL.r2;r++)for(let c=SEL.c1;c<=SEL.c2;c++)if(g[r]&&g[r][c])out.add(g[r][c]);return[...out]}
+function paintSel(){$$('.sel').forEach(x=>x.classList.remove('sel'));selCells().forEach(c=>c.classList.add('sel'))}
+function setSel(t,a,b){gridOf(t);let r1=Math.min(a._r,b._r),c1=Math.min(a._c,b._c),r2=Math.max(a._r+a.rowSpan-1,b._r+b.rowSpan-1),c2=Math.max(a._c+a.colSpan-1,b._c+b.colSpan-1);
+  // expand to cover merged cells fully
+  const g=gridOf(t);let ch=true;while(ch){ch=false;for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++){const x=g[r]&&g[r][c];if(!x)continue;const xr2=x._r+x.rowSpan-1,xc2=x._c+x.colSpan-1;if(x._r<r1){r1=x._r;ch=true}if(x._c<c1){c1=x._c;ch=true}if(xr2>r2){r2=xr2;ch=true}if(xc2>c2){c2=xc2;ch=true}}}
+  SEL={t,r1,c1,r2,c2};paintSel();syncRibbon()}
+function needSel(){if(!document.body.classList.contains('editing')){toast('Bật “Sửa tay” trước khi chỉnh bảng','err');return false}if(!SEL){toast('Chọn ô trong bảng trước (bấm hoặc kéo chuột)','err');return false}return true}
+
+document.addEventListener('mousedown',e=>{if(!document.body.classList.contains('editing'))return;const td=e.target.closest('td,th');const t=td&&td.closest('table');if(!t||!tableEls().includes(t))return;
+  if(e.shiftKey&&anchor&&anchor.closest('table')===t){e.preventDefault();setSel(t,anchor,td);return}
+  anchor=td;dragging=true;setSel(t,td,td)});
+document.addEventListener('mouseover',e=>{if(!dragging)return;const td=e.target.closest('td,th');if(td&&SEL&&td.closest('table')===SEL.t&&td!==anchor){setSel(SEL.t,anchor,td);window.getSelection().removeAllRanges()}});
+document.addEventListener('mouseup',()=>dragging=false);
+document.addEventListener('focusin',e=>{const td=e.target.closest&&e.target.closest('td');if(!td||!document.body.classList.contains('editing')||td.classList.contains('fx'))return;
+  if(/^\s*(–|-|n\/a)\s*$/.test(td.textContent)){td.textContent='';}});
+document.addEventListener('paste',e=>{const td=e.target.closest&&e.target.closest('td,th');if(!td||!document.body.classList.contains('editing'))return;const t=td.closest('table');if(!t||!tableEls().includes(t))return;
+  e.preventDefault();const txt=(e.clipboardData||window.clipboardData).getData('text/plain')||'';
+  const rows=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(r=>r.split('\t'));
+  const g=gridOf(t),r0=td._r,c0=td._c;let n=0;
+  const norm=(cell,v)=>{v=v.trim();if(cell.classList.contains('l')||cell.tagName==='TH'){cell.textContent=v;return}
+    if(!v){cell.textContent='–';return}if(v.includes('%')){cell.textContent=v;return}const x=smartNum(v);cell.textContent=x==null?v:fmt(x,Math.abs(x)%1?1:0)};
+  if(rows.length===1&&rows[0].length===1&&!td.classList.contains('l')&&td.tagName!=='TH'){norm(td,rows[0][0]);n=1}
+  else rows.forEach((rw,i)=>rw.forEach((v,j)=>{const cell=g[r0+i]&&g[r0+i][c0+j];if(!cell||cell.classList.contains('fx')||cell._r!==r0+i||cell._c!==c0+j)return;norm(cell,v);n++}));
+  if(n){markDirty();toast(`Đã dán ${n} ô`)}});
+document.addEventListener('focusout',e=>{const td=e.target.closest&&e.target.closest('td');if(!td||!document.body.classList.contains('editing')||td.classList.contains('fx')||!td.closest('table')||!tableEls().includes(td.closest('table')))return;
+  const t=td.textContent.trim();if(!t){if(!td.classList.contains('l')){td.textContent='–';markDirty()}return}
+  if(!t.includes('%')&&!td.classList.contains('l')){let n=smartNum(t);
+    if(n!=null){const f=fmt(n,Math.abs(n)%1?1:0);if(f!==td.textContent){td.textContent=f;markDirty()}}}});
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('table')&&document.body.classList.contains('editing'))markDirty()});
+
+/* ---------- edit mode ---------- */
+function setEditing(on){if(on&&window.i18nDefault&&window.i18nDefault())toast('Đã chuyển về Tiếng Việt · VND để sửa tay');document.body.classList.toggle('editing',on);tableEls().forEach(t=>t.querySelectorAll('td,th').forEach(c=>on&&!c.classList.contains('fx')?c.setAttribute('contenteditable','true'):c.removeAttribute('contenteditable')));
+  $('#btnEdit').classList.toggle('on',on);
+  if(!on){$$('.sel').forEach(x=>x.classList.remove('sel'));SEL=null;if(STATE.dirty){saveNow();pushVersion('Sửa tay')}toast('Đã tắt chế độ sửa tay – thay đổi đã lưu')}
+  else toast('Chế độ sửa tay: bấm/kéo chọn ô, gõ trực tiếp để sửa')}
+const refreshEditable=()=>{if(document.body.classList.contains('editing'))setEditing(true)};
+
+/* ---------- number helpers ---------- */
+function parseNum(txt){let s=(txt||'').replace(/[₩₫\s▲▼]/g,'').replace(/BQ$/,'');if(!s||s==='–'||s==='-'||s==='n/a')return null;let pct=false;if(s.endsWith('%')){pct=true;s=s.slice(0,-1)}
+  if(!/^-?[\d.,]+$/.test(s))return null;s=s.replace(/\./g,'').replace(',','.');let n=parseFloat(s);if(isNaN(n))return null;return pct?n/100:n}
+function fmtCell(td,n){const f=td.dataset.fmt||'num',d=+(td.dataset.dec||(f==='pct'?1:0));
+  if(f==='pct')td.textContent=(n*100).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+  else{const s=n.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});td.textContent=f==='won'?'₩'+s:s}}
+function cellNum(td){return parseNum(td.textContent)}
+
+/* ---------- style ops ---------- */
+function styleSel(fn){if(!needSel())return;selCells().forEach(fn);markDirty()}
+function toggleStyle(prop,on,off){if(!needSel())return;const cs=selCells();const all=cs.every(c=>getComputedStyle(c)[prop]===on||(prop==='textDecorationLine'&&getComputedStyle(c).textDecorationLine.includes('underline')));cs.forEach(c=>c.style[prop==='textDecorationLine'?'textDecoration':prop]=all?off:on);markDirty();syncRibbon()}
+let fillColor='#fff3b0',fontColor='#c62828';
+function syncRibbon(){if(!SEL)return;const c=selCells()[0];if(!c)return;const cs=getComputedStyle(c);
+  $('#rbSize').value=Math.round(parseFloat(cs.fontSize));const ff=(c.style.fontFamily||'').replace(/['"]/g,'');$('#rbFont').value=[...$('#rbFont').options].some(o=>o.value===ff)?ff:'';
+  $('[data-act="bold"]').classList.toggle('on',+cs.fontWeight>=700);$('[data-act="italic"]').classList.toggle('on',cs.fontStyle==='italic');$('[data-act="underline"]').classList.toggle('on',cs.textDecorationLine.includes('underline'));
+  $('#selInfo').textContent=SEL?`${selCells().length} ô`:''}
+$('#rbFont').addEventListener('change',e=>styleSel(c=>c.style.fontFamily=e.target.value?`'${e.target.value}'`:''));
+$('#rbSize').addEventListener('change',e=>styleSel(c=>c.style.fontSize=e.target.value+'px'));
+$('#pickFill').addEventListener('input',e=>{fillColor=e.target.value;$('#barFill').style.background=fillColor;styleSel(c=>c.style.background=fillColor)});
+$('#pickFont').addEventListener('input',e=>{fontColor=e.target.value;$('#barFont').style.background=fontColor;styleSel(c=>c.style.color=fontColor)});
+
+/* ---------- row / column / merge ---------- */
+function newCell(tag,src){const n=document.createElement(tag||'td');if(src&&src.classList.contains('l'))n.className='l';n.innerHTML='';if(document.body.classList.contains('editing'))n.setAttribute('contenteditable','true');return n}
+function insertRow(below){if(!needSel())return;const t=SEL.t,g=gridOf(t),r=below?SEL.r2:SEL.r1,tr=t.rows[r],nr=document.createElement('tr');const seen=new Set();
+  (g[r]||[]).forEach((cell,c)=>{if(!cell||seen.has(cell))return;seen.add(cell);const spansOver=below?(cell._r+cell.rowSpan-1>r):(cell._r<r);
+    if(spansOver){cell.rowSpan++;return}const n=newCell(cell.tagName==='TH'&&tr.parentElement.tagName==='THEAD'?'th':'td',cell);if(cell.colSpan>1)n.colSpan=cell.colSpan;nr.appendChild(n)});
+  tr.parentElement.insertBefore(nr,below?tr.nextSibling:tr);SEL=null;paintSel();markDirty();toast('Đã thêm dòng')}
+function deleteRows(){if(!needSel())return;const t=SEL.t;if(t.rows.length-(SEL.r2-SEL.r1+1)<1)return toast('Không thể xóa hết dòng','err');
+  for(let r=SEL.r2;r>=SEL.r1;r--){const g=gridOf(t),tr=t.rows[r],seen=new Set();
+    (g[r]||[]).forEach(cell=>{if(!cell||seen.has(cell))return;seen.add(cell);if(cell.rowSpan>1){if(cell._r===r){const nx=t.rows[r+1];const after=[...nx.cells].find(x=>x._c>cell._c);cell.rowSpan--;nx.insertBefore(cell,after||null)}else cell.rowSpan--}});
+    tr.remove()}
+  SEL=null;paintSel();markDirty();toast('Đã xóa dòng')}
+function insertCol(right){if(!needSel())return;const t=SEL.t,g=gridOf(t),c=right?SEL.c2:SEL.c1,seen=new Set();
+  [...t.rows].forEach((tr,r)=>{const cell=g[r]&&g[r][c];if(!cell){tr.appendChild(newCell());return}if(seen.has(cell))return;seen.add(cell);
+    const spansOver=right?(cell._c+cell.colSpan-1>c):(cell._c<c);if(spansOver){cell.colSpan++;return}
+    const n=newCell(cell.tagName.toLowerCase());if(cell.rowSpan>1)n.rowSpan=cell.rowSpan;if(cell.classList.contains('mth'))n.className='mth';cell.parentElement.insertBefore(n,right?cell.nextSibling:cell)});
+  const cg=t.querySelector('colgroup');if(cg){const cols=[...cg.children];const ref=cols[c];const nc=document.createElement('col');nc.className='c-m';if(ref)cg.insertBefore(nc,right?ref.nextSibling:ref);else cg.appendChild(nc)}
+  SEL=null;paintSel();markDirty();toast('Đã thêm cột')}
+function deleteCols(){if(!needSel())return;const t=SEL.t;
+  for(let c=SEL.c2;c>=SEL.c1;c--){const g=gridOf(t),seen=new Set();[...t.rows].forEach((tr,r)=>{const cell=g[r]&&g[r][c];if(!cell||seen.has(cell))return;seen.add(cell);if(cell.colSpan>1)cell.colSpan--;else cell.remove()});
+    const cg=t.querySelector('colgroup');if(cg&&cg.children[c])cg.children[c].remove()}
+  SEL=null;paintSel();markDirty();toast('Đã xóa cột')}
+function mergeCells(){if(!needSel())return;const t=SEL.t,g=gridOf(t),cs=selCells();if(cs.length<2)return toast('Chọn từ 2 ô trở lên để hòa ô','err');
+  const top=g[SEL.r1][SEL.c1];cs.forEach(c=>{if(c!==top)c.remove()});top.rowSpan=SEL.r2-SEL.r1+1;top.colSpan=SEL.c2-SEL.c1+1;
+  SEL={t,r1:SEL.r1,c1:SEL.c1,r2:SEL.r2,c2:SEL.c2};paintSel();markDirty();toast('Đã hòa ô (giữ nội dung ô đầu tiên)')}
+function unmergeCells(){if(!needSel())return;const t=SEL.t;let n=0;
+  selCells().forEach(cell=>{const rs=cell.rowSpan,cs=cell.colSpan;if(rs===1&&cs===1)return;n++;gridOf(t);const r0=cell._r,c0=cell._c;cell.rowSpan=1;cell.colSpan=1;
+    for(let r=r0;r<r0+rs;r++)for(let c=c0;c<c0+cs;c++){if(r===r0&&c===c0)continue;gridOf(t);const tr=t.rows[r];const after=[...tr.cells].find(x=>x._r===r&&x._c>c);tr.insertBefore(newCell(cell.tagName.toLowerCase(),cell),after||null)}});
+  if(!n)return toast('Ô đang chọn không phải ô đã hòa','err');SEL=null;paintSel();markDirty();toast('Đã bỏ hòa ô')}
+
+/* ---------- number formats & autosum ---------- */
+function numFmt(f){styleSel(c=>{const n=cellNum(c);if(n==null)return;c.dataset.fmt=f;if(f==='pct'&&c.dataset.dec==null)c.dataset.dec=1;fmtCell(c,f==='pct'&&!c.textContent.includes('%')&&Math.abs(n)>1?n/100:n)})}
+function decimals(d){styleSel(c=>{const n=cellNum(c);if(n==null)return;const cur=+(c.dataset.dec||(c.textContent.split(',')[1]||'').replace(/\D/g,'').length);c.dataset.dec=Math.max(0,Math.min(6,cur+d));if(!c.dataset.fmt)c.dataset.fmt=c.textContent.includes('%')?'pct':'num';fmtCell(c,n)})}
+function autoSum(){if(!needSel())return;const t=SEL.t,g=gridOf(t);let cells=[],target=null;
+  if(SEL.r1===SEL.r2&&SEL.c1===SEL.c2){const r=SEL.r1,c=SEL.c1;target=g[r][c];
+    let k=c-1;while(k>=0&&g[r][k]&&cellNum(g[r][k])!=null){cells.push(g[r][k]);k--}
+    if(cells.length<2){cells=[];k=r-1;while(k>=0&&g[k][c]&&cellNum(g[k][c])!=null&&g[k][c].tagName==='TD'){cells.push(g[k][c]);k--}}}
+  else if(SEL.r1===SEL.r2){const r=SEL.r1;for(let c=SEL.c1;c<=SEL.c2;c++)cells.push(g[r][c]);target=g[r][SEL.c2+1]}
+  else{const c=SEL.c1;for(let r=SEL.r1;r<=SEL.r2;r++)cells.push(g[r][c]);target=g[SEL.r2+1]&&g[SEL.r2+1][c]}
+  cells=[...new Set(cells)].filter(x=>x&&cellNum(x)!=null);if(!target||!cells.length)return toast('Không tìm thấy vùng số để cộng','err');
+  const s=cells.reduce((a,x)=>a+cellNum(x),0);target.dataset.fmt='num';fmtCell(target,s);target.style.fontWeight='700';
+  $$('.sel').forEach(x=>x.classList.remove('sel'));cells.forEach(x=>x.classList.add('sel'));target.classList.add('sel');markDirty();toast('AutoSum = '+s.toLocaleString('vi-VN'))}
+
+/* ---------- file helpers ---------- */
+function download(name,data,type){const b=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function pickFile(accept,multiple){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multiple;i.onchange=()=>res([...i.files]);i.click()})}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+function needXLSX(){if(typeof XLSX==='undefined'){toast('Chưa tải được thư viện Excel (cần kết nối mạng)','err');return false}return true}
+async function readWB(f){const buf=await f.arrayBuffer();return XLSX.read(buf,{type:'array',cellDates:true})}
+
+/* ---------- export Excel ---------- */
+function tableToSheet(t){const g=gridOf(t),aoa=[],merges=[],seen=new Set(),head=t.tHead?t.tHead.rows.length:0;
+  g.forEach((row,r)=>{aoa[r]=[];(row||[]).forEach((cell,c)=>{if(!cell)return;if(cell._r===r&&cell._c===c){const txt=cell.innerText.replace(/\s*\n\s*/g,' ').trim();const n=r>=head?parseNum(txt):null;aoa[r][c]=n==null?txt:{v:n,t:'n',z:txt.includes('%')?'0.0%':(Math.abs(n)%1?'#,##0.0':'#,##0')};
+      if((cell.rowSpan>1||cell.colSpan>1)&&!seen.has(cell)){seen.add(cell);merges.push({s:{r,c},e:{r:r+cell.rowSpan-1,c:c+cell.colSpan-1}})}}else aoa[r][c]=null})});
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!merges']=merges;ws['!cols']=(aoa[0]||[]).map((_,i)=>({wch:i===0?34:16}));return ws}
+function exportExcel(){if(!needXLSX())return;const wb=XLSX.utils.book_new();
+  const k=[['Chỉ số','Giá trị','Ghi chú']];$$('.kc').forEach(x=>k.push([x.querySelector('.kc-ko').innerText+' · '+x.querySelector('.kc-vn').innerText,x.querySelector('.kc-v').innerText.replace(/\n/g,' '),x.querySelector('.kc-l1').innerText.replace(/\n/g,' ')+' | '+x.querySelector('.kc-l2').innerText.replace(/\n/g,' ')]));
+  const ks=XLSX.utils.aoa_to_sheet(k);ks['!cols']=[{wch:40},{wch:28},{wch:40}];XLSX.utils.book_append_sheet(wb,ks,'01 KPI');
+  tableEls().forEach(t=>XLSX.utils.book_append_sheet(wb,tableToSheet(t),TABLES[t.id]));
+  XLSX.writeFile(wb,`Bao-cao-Chi-phi-co-dinh-Lap-rap_${stamp()}.xlsx`);toast('Đã xuất Excel (mỗi bảng một sheet)')}
+
+/* ---------- upload data (round-trip by row label) ---------- */
+function labelOf(tr){const c=tr.cells[0];return c?c.innerText.replace(/\s+/g,' ').trim().toLowerCase():''}
+function applySheet(t,rows){const g=gridOf(t),head=t.tHead?t.tHead.rows.length:0;let n=0;
+  const hdr=[...t.rows].slice(0,head).map(tr=>[...tr.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()));
+  const body=[...t.rows].slice(head);const map={};body.forEach((tr,i)=>{const l=labelOf(tr);if(l&&!(l in map))map[l]=head+i});
+  rows.forEach(rw=>{if(!rw||rw[0]==null)return;const l=String(rw[0]).replace(/\s+/g,' ').trim().toLowerCase();const r=map[l];if(r==null)return;
+    for(let c=1;c<rw.length;c++){const cell=g[r]&&g[r][c];if(!cell||cell._c!==c||cell._r!==r)continue;const v=rw[c];if(v==null||v==='')continue;
+      if(typeof v==='number'){const isPct=cell.textContent.includes('%');cell.dataset.fmt=isPct?'pct':'num';cell.dataset.dec=isPct?1:(Math.abs(v)%1?1:0);fmtCell(cell,v)}else cell.textContent=String(v);n++}});
+  return n}
+async function uploadData(){if(!needXLSX())return;window.i18nDefault&&window.i18nDefault();const [f]=await pickFile('.xlsx,.xls,.csv');if(!f)return;let wb;try{wb=await readWB(f)}catch(e){return toast('Không đọc được file','err')}
+  let total=0,used=[];const byName={};Object.entries(TABLES).forEach(([id,n])=>byName[n.toLowerCase()]=id);
+  const unmatched=[];wb.SheetNames.forEach(sn=>{const id=byName[sn.toLowerCase()];const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true});if(id){const n=applySheet(document.getElementById(id),rows);total+=n;used.push(sn)}else unmatched.push([sn,rows])});
+  if(unmatched.length&&!used.length){const id=await chooseTable(f.name);if(!id)return;unmatched.forEach(([sn,rows])=>{total+=applySheet(document.getElementById(id),rows)});used.push('→ '+TABLES[id])}
+  if(!total)return toast('Không có ô nào khớp (cột đầu phải trùng tên dòng của bảng)','err');
+  STATE.dirty=true;saveNow();pushVersion('Upload: '+f.name);refreshEditable();toast(`Đã cập nhật ${total} ô từ ${f.name}`)}
+function chooseTable(fname){return new Promise(res=>{openModal(`<h3>Chọn bảng để nhập dữ liệu</h3><p class="mm">File <b>${fname}</b> không có sheet trùng tên bảng. Dữ liệu sẽ khớp theo <b>cột đầu tiên = tên dòng</b> và thứ tự cột như trong bảng.</p>
+  <select id="chooseT" class="m-in">${Object.entries(TABLES).map(([id,n])=>`<option value="${id}">${n}</option>`).join('')}</select>
+  <div class="m-act"><button class="tb-btn" id="mCancel">Hủy</button><button class="tb-btn pri" id="mOk">Nhập dữ liệu</button></div>`);
+  $('#mCancel').onclick=()=>{closeModal();res(null)};$('#mOk').onclick=()=>{const v=$('#chooseT').value;closeModal();res(v)}})}
+
+/* ---------- load original Excel files (auto) ---------- */
+const VPPMAP={'BẢO HỘ LAO ĐỘNG':['Bảo hộ lao động','보호구'],'CÔNG CỤ DỤNG CỤ':['CCDC – Công cụ dụng cụ','작업용품'],'DỤNG CỤ KHÁC':['Dụng cụ khác','잡자재품'],'DỤNG CỤ PHÁT SINH':['Dụng cụ phát sinh','단발성 구매'],'HÓA CHẤT':['Hóa chất','화학물질'],'VĂN PHÒNG PHẨM':['VPP – Văn phòng phẩm','사무용품'],'ĐỒ TĨNH ĐIỆN':['Đồ tĩnh điện','정전기 용품'],'MÁY VĂN PHÒNG':['Máy văn phòng','사무기기'],'MỰC IN, THIẾT BI':['Mực in, thiết bị máy tính','인쇄용품'],'TB ĐIỆN TỬ KHÁC':['Thiết bị điện tử khác','기타 전자기기'],'TIẾP KHÁCH':['Tiếp khách','접객']};
+function toDate(v){if(v instanceof Date)return v;if(typeof v==='number')return new Date(Math.round((v-25569)*864e5));if(typeof v==='string'){const m=v.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);const n=v.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(n)return new Date(+n[3],n[2]-1,+n[1])}return null}
+function findHeader(rows,key){for(let i=0;i<Math.min(rows.length,30);i++){const r=(rows[i]||[]).map(x=>x==null?'':String(x).trim());if(r.includes(key))return i}return -1}
+function parseSource(wb){const out={};
+  wb.SheetNames.forEach(sn=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true});
+    let h=findHeader(rows,'품목그룹명');
+    if(h>=0){const H=rows[h].map(x=>String(x||'').trim()),iG=H.indexOf('품목그룹명'),iD=H.indexOf('Ngày xuất kho'),iA=H.indexOf('Số tiền xuất kho');if(iD<0||iA<0)return;
+      const grp={};let n=0;rows.slice(h+1).forEach(r=>{const d=toDate(r[iD]);const a=+r[iA];if(!d||isNaN(a)||!r[iG])return;const g=String(r[iG]).trim();(grp[g]=grp[g]||Array(12).fill(0))[d.getMonth()]+=a;n++});
+      const V=Object.entries(grp).map(([g,a])=>[(VPPMAP[g]||[g])[0],(VPPMAP[g]||['',''])[1],a.map(Math.round)]).sort((x,y)=>y[2].reduce((s,v)=>s+v,0)-x[2].reduce((s,v)=>s+v,0));
+      out.V=V;out.vppRows=n;return}
+    h=findHeader(rows,'G/L Date');
+    if(h>=0){const H=rows[h].map(x=>String(x||'').trim()),iD=H.indexOf('G/L Date'),iA=H.indexOf('Debit Amt.(Local)');if(iA<0)return;
+      const list=[];rows.slice(h+1).forEach(r=>{const d=toDate(r[iD]);const a=+r[iA];if(d&&!isNaN(a))list.push([d,a])});list.sort((a,b)=>a[0]-b[0]);
+      const E=[Array(12).fill(null),Array(12).fill(null),Array(12).fill(null)],cnt=Array(12).fill(0);
+      list.forEach(([d,a])=>{const m=d.getMonth(),k=Math.min(cnt[m]++,2);E[k][m]=Math.round((E[k][m]||0)+a)});out.E=E;out.elRows=list.length}});
+  return out}
+async function loadSource(){if(!needXLSX())return;const files=await pickFile('.xlsx,.xls',true);if(!files.length)return;
+  const ov=Object.assign({},STATE.OV||{});const msg=[];
+  for(const f of files){let wb;try{wb=await readWB(f)}catch(e){toast('Không đọc được '+f.name,'err');continue}const r=parseSource(wb);
+    if(r.V){ov.V=r.V;ov.st12=Array(12).fill(0).map((_,i)=>r.V.reduce((s,x)=>s+(x[2][i]||0),0));msg.push(`${f.name}: VPP/VTTH ${r.vppRows} dòng`)}
+    if(r.E){ov.E=r.E;ov.el12=Array(12).fill(0).map((_,i)=>r.E.reduce((s,x)=>s+(x[i]||0),0));msg.push(`${f.name}: tiền điện ${r.elRows} bút toán`)}
+    if(!r.V&&!r.E)msg.push(`${f.name}: không nhận dạng được`)}
+  if(!ov.V&&!ov.E||msg.every(m=>m.includes('không nhận dạng')))return toast('Không nhận dạng được file. Hỗ trợ: file xuất kho VTTH (có cột 품목그룹명) và sổ phụ tiền điện (có cột G/L Date).','err');
+  pushVersion('Trước khi nạp file gốc');
+  const edits=Object.assign({},STATE.edits||{});['tFix','tVpp','tElec'].forEach(k=>delete edits[k]);
+  restoreState({v:1,OV:ov,edits,dirty:Object.keys(edits).length>0},'Đã nạp: '+msg.join(' · ')+' – đang tính lại báo cáo…')}
+
+/* ---------- backup / restore / history ---------- */
+function backup(){const s=currentState();download(`Sao-luu_Chi-phi-co-dinh_${stamp()}.json`,JSON.stringify({app:'lr-fixcost-2026',state:{...s,dirty:STATE.dirty},versions:versions()},null,1),'application/json');toast('Đã tải file sao lưu')}
+async function restoreBackup(){const [f]=await pickFile('.json');if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='lr-fixcost-2026'||!j.state)throw 0;pushVersion('Trước khi khôi phục sao lưu');if(Array.isArray(j.versions)&&j.versions.length){const v=versions();store.set(LS_VER,[...v,...j.versions.filter(x=>!v.some(y=>y.id===x.id))].slice(0,20))}restoreState(j.state,'Đang khôi phục từ '+f.name+'…')}catch(e){toast('File sao lưu không hợp lệ','err')}}
+function history(){const v=versions();openModal(`<h3>Lịch sử phiên bản <span class="ko">버전 기록</span></h3><p class="mm">Lưu tối đa 10 phiên bản trong trình duyệt này. Phiên bản tự tạo khi tắt Sửa tay, upload, nạp file gốc hoặc khôi phục.</p>
+  <div class="m-act" style="justify-content:flex-start;margin:0 0 10px"><input id="verLabel" class="m-in" placeholder="Tên phiên bản (tuỳ chọn)" style="flex:1"><button class="tb-btn pri" id="verSave">Lưu phiên bản hiện tại</button></div>
+  <div class="ver-list">${v.length?v.map((x,i)=>`<div class="ver"><div><b>${x.label||'Phiên bản'}</b><span>${new Date(x.ts).toLocaleString('vi-VN')}${i===0?' · mới nhất':''}</span></div><div><button class="tb-btn" data-vr="${x.id}">Khôi phục</button><button class="tb-btn" data-vd="${x.id}">Xóa</button></div></div>`).join(''):'<p class="mm">Chưa có phiên bản nào.</p>'}</div>
+  <div class="m-act"><button class="tb-btn" id="mCancel">Đóng</button></div>`);
+  $('#mCancel').onclick=closeModal;$('#verSave').onclick=()=>{pushVersion($('#verLabel').value||'Lưu thủ công');closeModal();history();toast('Đã lưu phiên bản')};
+  $$('[data-vr]').forEach(b=>b.onclick=()=>{const x=versions().find(y=>y.id==b.dataset.vr);if(!x)return;pushVersion('Trước khi khôi phục phiên bản');restoreState(x.state,'Đang khôi phục phiên bản '+new Date(x.ts).toLocaleString('vi-VN')+'…')});
+  $$('[data-vd]').forEach(b=>b.onclick=()=>{store.set(LS_VER,versions().filter(y=>y.id!=b.dataset.vd));closeModal();history()})}
+function resetOriginal(){openModal(`<h3>Khôi phục dữ liệu gốc của báo cáo?</h3><p class="mm">Bỏ toàn bộ sửa tay, dữ liệu upload và file đã nạp; quay về số liệu lúc lập báo cáo. Trạng thái hiện tại sẽ được lưu thành một phiên bản để có thể lấy lại.</p><div class="m-act"><button class="tb-btn" id="mCancel">Hủy</button><button class="tb-btn pri" id="mOk">Khôi phục gốc</button></div>`);
+  $('#mCancel').onclick=closeModal;$('#mOk').onclick=()=>{pushVersion('Trước khi khôi phục gốc');restoreState({v:1,OV:{},edits:{},dirty:false},'Đang quay về dữ liệu gốc…')}}
+
+/* ---------- download latest HTML ---------- */
+function downloadHTML(){const keep=window.i18nDefault&&window.i18nDefault();if(STATE.dirty)saveNow();const s=currentState();const doc=document.documentElement.cloneNode(true);window.i18nRestore&&window.i18nRestore(keep);
+  doc.querySelectorAll('.sel').forEach(x=>x.classList.remove('sel'));doc.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));
+  const b=doc.querySelector('body');b.classList.remove('editing');doc.querySelectorAll('#toastBox > *, #modal .m-box > *').forEach(x=>x.remove());doc.querySelector('#modal').classList.remove('show');doc.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'));
+  let es=doc.querySelector('#embeddedState');es.textContent=JSON.stringify({v:1,tpl:TPL,savedAt:s.savedAt,OV:s.OV,edits:s.edits,dirty:STATE.dirty}).replace(/</g,'\\u003c');
+  download(`Bao-cao-Chi-phi-co-dinh-Lap-rap_${stamp()}.html`,'<!DOCTYPE html>\n'+doc.outerHTML,'text/html');toast('Đã tải HTML mới nhất (kèm toàn bộ chỉnh sửa)')}
+
+/* ---------- modal ---------- */
+function openModal(html){$('#modal .m-box').innerHTML=html;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$$('.dd.open').forEach(x=>x.classList.remove('open'))}});
+
+/* ---------- action map ---------- */
+const ACT={
+  edit:()=>setEditing(!document.body.classList.contains('editing')),
+  rowAbove:()=>insertRow(false),rowBelow:()=>insertRow(true),rowDel:deleteRows,colLeft:()=>insertCol(false),colRight:()=>insertCol(true),colDel:deleteCols,
+  merge:()=>{if(!needSel())return;selCells().some(c=>c.rowSpan>1||c.colSpan>1)&&selCells().length===1?unmergeCells():mergeCells()},mergeOnly:mergeCells,unmerge:unmergeCells,
+  grow:()=>styleSel(c=>c.style.fontSize=(parseFloat(getComputedStyle(c).fontSize)+1)+'px'),shrink:()=>styleSel(c=>c.style.fontSize=Math.max(8,parseFloat(getComputedStyle(c).fontSize)-1)+'px'),
+  bold:()=>toggleStyle('fontWeight','700','400'),italic:()=>toggleStyle('fontStyle','italic','normal'),underline:()=>toggleStyle('textDecorationLine','underline','none'),
+  border:()=>styleSel(c=>{c.style.outline=c.style.outline?'':'1px solid #333';c.style.outlineOffset='-1px'}),
+  fill:()=>styleSel(c=>c.style.background=fillColor),fillPick:()=>$('#pickFill').click(),fillClear:()=>styleSel(c=>c.style.background=''),
+  font:()=>styleSel(c=>c.style.color=fontColor),fontPick:()=>$('#pickFont').click(),
+  left:()=>styleSel(c=>c.style.textAlign='left'),center:()=>styleSel(c=>c.style.textAlign='center'),right:()=>styleSel(c=>c.style.textAlign='right'),
+  top:()=>styleSel(c=>c.style.verticalAlign='top'),middle:()=>styleSel(c=>c.style.verticalAlign='middle'),bottom:()=>styleSel(c=>c.style.verticalAlign='bottom'),
+  won:()=>numFmt('won'),pct:()=>numFmt('pct'),comma:()=>numFmt('num'),decUp:()=>decimals(1),decDown:()=>decimals(-1),autosum:autoSum,
+  upload:uploadData,loadSource,backup,restore:restoreBackup,history,reset:resetOriginal,excel:exportExcel,html:downloadHTML,print:()=>window.print()
+};
+})();
+
+</script>
+<script>
+/* ===================== LANGUAGE & CURRENCY ENGINE ===================== */
+(function(){
+const ORIG=new WeakMap();
+const TBL=['tFix','tLab','tVpp','tElec'];
+const isNumCell=t=>/^-?[\d.]+(,\d+)?$/.test(t.trim())&&/\d/.test(t);
+function money(text,numCell){
+  if(PREF.cur!=='KRW')return text;
+  let t=numCell&&isNumCell(text)?text.replace(/-?[\d.]+(,\d+)?/,m=>Math.round(parseFloat(m.replace(/\./g,'').replace(',','.'))/PREF.rate).toLocaleString('vi-VN')):
+    text.replace(/\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?/g,m=>Math.round(parseFloat(m.replace(/\./g,'').replace(',','.'))/PREF.rate).toLocaleString('vi-VN'));
+  return t.replace(/₫/g,'₩').replace(/\bVND\b/g,'KRW')}
+function locNum(t){return t.replace(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d+/g,m=>m.replace(/[.,]/g,c=>c==='.'?',':'.'))}
+function walk(root){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('script,style,[data-noi18n]'))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}});
+  let n;const out=[];while(n=w.nextNode())out.push(n);return out}
+function applyNode(n){let rec=ORIG.get(n);if(!rec||n.nodeValue!==rec.last)rec={orig:n.nodeValue};
+  const td=n.parentElement.closest('td');const numCell=!!(td&&td.closest('table')&&TBL.includes(td.closest('table').id));
+  let v=money(TR(rec.orig),numCell);if(PREF.lang!=='vi')v=locNum(v);rec.last=v;ORIG.set(n,rec);if(n.nodeValue!==v)n.nodeValue=v}
+let busy=false;
+function applyAll(){busy=true;walk(document.body).forEach(applyNode);
+  document.body.classList.toggle('lang-ko',PREF.lang==='ko');document.body.classList.toggle('lang-en',PREF.lang==='en');
+  document.documentElement.lang=PREF.lang;
+  // charts
+  if(window.Chart&&Chart.instances)Object.values(Chart.instances).forEach(ch=>{
+    if(!ch._origLabels)ch._origLabels=(ch.data.labels||[]).slice();ch.data.labels=ch._origLabels.map(l=>TR(String(l)));
+    ch.data.datasets.forEach(ds=>{if(ds._orig==null)ds._orig=ds.label;ds.label=TR(ds._orig)});ch.update('none')});
+  // widget state
+  document.querySelectorAll('.lang-b').forEach(b=>b.classList.toggle('on',b.dataset.lang===PREF.lang));
+  const cb=document.getElementById('curBtnTxt');if(cb)cb.textContent=PREF.cur==='VND'?'VND → KRW':'KRW → VND';
+  const rt=document.getElementById('rateTxt');if(rt)rt.textContent=`1 KRW = ${PREF.rate.toLocaleString('vi-VN')} VND`;
+  document.body.classList.toggle('cur-krw',PREF.cur==='KRW');
+  setTimeout(()=>busy=false,0)}
+function savePref(){store.set(LS_PREF,PREF)}
+window.i18nSet=(o)=>{Object.assign(PREF,o);savePref();applyAll()};
+window.i18nIsDefault=()=>PREF.lang==='vi'&&PREF.cur==='VND';
+window.i18nDefault=()=>{if(!window.i18nIsDefault()){const keep={lang:PREF.lang,cur:PREF.cur};PREF.lang='vi';PREF.cur='VND';applyAll();return keep}return null};
+window.i18nRestore=k=>{if(k){PREF.lang=k.lang;PREF.cur=k.cur;applyAll()}};
+// wrap Vietnamese part of panel titles so KO mode can hide it
+document.querySelectorAll('.pt, .subc-h h3').forEach(pt=>{[...pt.childNodes].forEach(n=>{if(n.nodeType===3&&n.nodeValue.trim()){const s=document.createElement('span');s.className='pvn';s.textContent=n.nodeValue.replace(/^\s*·\s*/,'');const sep=document.createElement('span');sep.className='psep';sep.textContent=' · ';pt.replaceChild(s,n);pt.insertBefore(sep,s)}})});
+document.querySelectorAll('.lang-b').forEach(b=>b.addEventListener('click',()=>{if(document.body.classList.contains('editing'))return;window.i18nSet({lang:b.dataset.lang})}));
+document.getElementById('curBtn').addEventListener('click',()=>{if(document.body.classList.contains('editing'))return;window.i18nSet({cur:PREF.cur==='VND'?'KRW':'VND'})});
+document.getElementById('rateTxt').addEventListener('click',()=>{
+  const m=document.getElementById('modal');m.querySelector('.m-box').innerHTML=`<h3>${TR('Tỷ giá quy đổi')}</h3><p class="mm">1 KRW = ? VND</p><input id="rateIn" class="m-in" type="number" min="1" step="0.01" value="${PREF.rate}"><div class="m-act"><button class="tb-btn" id="rCancel">${TR('Hủy')}</button><button class="tb-btn pri" id="rOk">${TR('Lưu tỷ giá')}</button></div>`;
+  m.classList.add('show');document.getElementById('rCancel').onclick=()=>m.classList.remove('show');
+  document.getElementById('rOk').onclick=()=>{const v=parseFloat(document.getElementById('rateIn').value);if(v>0){m.classList.remove('show');window.i18nSet({rate:v})}}});
+// re-apply on DOM additions (toasts, modals, re-rendered tables)
+let t;new MutationObserver(ms=>{if(busy||window.i18nIsDefault())return;if(!ms.some(m=>m.addedNodes.length))return;clearTimeout(t);t=setTimeout(applyAll,30)}).observe(document.body,{childList:true,subtree:true});
+applyAll();
+})();
+
+</script>
+
+
+<script>
+/* ===== ASSY Portal · đồng bộ dữ liệu chung (/api/sync/fixed-cost) =====
+   Dữ liệu đã nạp (OV) và chỉnh sửa bảng (edits) dùng chung cho mọi máy. Ngôn ngữ / tiền tệ giữ riêng từng máy.
+   Xem: ai cũng xem được · Sửa: cần mật khẩu sửa (dùng chung với Báo cáo nhân lực). */
+(function(){
+  if (!window.AssySync) return;
+  var sig = function(){ return JSON.stringify({ OV: STATE.OV || {}, edits: STATE.edits || {} }); };
+  var RENDERED = sig();
+  var SYNC = window.AssySync.attach({
+    app: 'fixed-cost',
+    root: function(){ return STATE; },
+    maps: ['edits'],
+    skip: ['v', 'tpl', 'savedAt', 'dirty'],
+    anchor: '#saveStatus',
+    busy: function(){ return document.body.classList.contains('editing'); },
+    refresh: function(){
+      var now = sig(); if (now === RENDERED) return;
+      /* dữ liệu chung khác bản đang hiển thị → lưu vào trình duyệt rồi tải lại để dựng bảng/biểu đồ từ dữ liệu mới */
+      try { store.set(LS_STATE, { v: 1, tpl: TPL, savedAt: Date.now(), OV: STATE.OV || {}, edits: STATE.edits || {}, dirty: Object.keys(STATE.edits || {}).length > 0 }); } catch (e) {}
+      var k = 'fixed-cost-reload', last = +(sessionStorage.getItem(k) || 0);
+      if (Date.now() - last < 15000) return;           /* tránh tải lại liên tục */
+      sessionStorage.setItem(k, Date.now()); location.reload();
+    }
+  });
+  window.__assySync = SYNC;
+  var s0 = store.set; store.set = function(key, v){ var r = s0.apply(this, arguments); if (key === LS_STATE){ RENDERED = sig(); try { SYNC.changed(); } catch (e) {} } return r; };
+})();
+</script>
+</body></html>
