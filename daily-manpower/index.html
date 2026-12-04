@@ -2354,7 +2354,7 @@ function build2(){
     T2.style.setProperty('--a',wa+'px');T2.style.setProperty('--b',(wa+wb)+'px');}
   if(editMode&&G===T2) paintSel();
 }
-let TAB='t1'; try{TAB=localStorage.getItem('dailyhc.tab')||'t1';}catch(e){}
+let TAB='t1';   // mở trang luôn vào tab Nhân lực tổng quan
 function applyTab(){
   $('tab1').hidden=TAB!=='t1'; $('tab5').hidden=TAB!=='t5'; $('tab2').hidden=TAB!=='t2'; $('tab3').hidden=TAB!=='t3'; $('tab4').hidden=TAB!=='t4'; if(TAB==='t3') build3(); if(TAB==='t4') orgShow();
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===TAB));

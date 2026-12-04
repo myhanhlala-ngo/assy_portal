@@ -328,6 +328,7 @@ function openApp(id){
  $('home').style.display='none';$('appAct').classList.add('show');
  const f=frameOf(id);Object.values(FR).forEach(x=>x.classList.toggle('show',x===f));
  history.replaceState(null,'',location.pathname+'#'+id);document.body.classList.remove('mopen');
+ try{openMain(id)}catch(e){}
 }
 function startBar(){const b=$('bar');b.className='bar';void b.offsetWidth;b.classList.add('run')}
 function reloadApp(){if(currentApp){const f=FR[currentApp];startBar();try{f.contentWindow.location.reload()}catch(e){f.src=apps[currentApp].url}}}
@@ -388,6 +389,10 @@ function subLabel(b){b=b.querySelector('.tab-txt b')||b;const t=(b.innerText||b.
  const ko=(t.match(/[\uac00-\ud7a3][\uac00-\ud7a3\s·\/()0-9]*/g)||[]).join(' ').replace(/\s+/g,' ').trim(),vi=t.replace(/[\uac00-\ud7a3]+/g,' ').replace(/\s+/g,' ').replace(/^[\s·\/]+|[\s·\/]+$/g,'').trim();
  const pk=lang==='vi'?vi:ko,ok=/[A-Za-z\u00C0-\u1EF9\uac00-\ud7a3]{2}/.test(pk);
  return (ok?pk:t).replace(/^[^A-Za-z0-9\u00C0-\u1EF9\uac00-\ud7a3①-⑳]+/,'').slice(0,40)}
+/* mở danh mục (không phải trình chiếu) → về tab chính của ứng dụng */
+const MAINTAB={'production-ops-plan':0,'daily-manpower':0,'loss-cost':0};
+function openMain(id){if(AR.on||!(id in MAINTAB))return;let n=0;const go=()=>{if(AR.on||currentApp!==id)return;const t=subTabs(id);
+ if(t[MAINTAB[id]]){AR.quiet=Date.now()+800;try{t[MAINTAB[id]].click()}catch(e){}}else if(++n<40)setTimeout(go,250)};go()}
 function subClick(id,k){const t=subTabs(id);if(!t[k])return false;AR.quiet=Date.now()+800;try{t[k].click()}catch(e){}AR.st={id,k,n:t.length,lab:subLabel(t[k])};return true}
 function togglePanel(v){const p=$('apanel'),on=v===undefined?!p.classList.contains('show'):v;if(on)renderPanel();p.classList.toggle('show',on)}
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#apanel,#autoBtn'))togglePanel(false)});
