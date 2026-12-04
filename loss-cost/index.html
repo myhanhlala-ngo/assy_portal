@@ -2854,14 +2854,15 @@ function serialToISO(v){
   const m = String(v).match(/(\d{4})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})/);
   return m ? `${m[1]}-${pad2(m[2])}-${pad2(m[3])}` : null;
 }
-/* ngày của 1 sheet ngày: ưu tiên TÊN SHEET (12.1 → 01/12), ô E1 chỉ để lấy năm.
-   (file tháng mới hay copy từ file tháng trước nên ô E1 có thể chưa đổi ngày) */
+/* ngày của 1 sheet ngày: tên sheet dạng NGÀY.THÁNG (1.12 = 01/12, 3.12 = 03/12).
+   Ô E1 đúng ngày → dùng E1; E1 trống / lệch với tên sheet (file copy từ tháng trước chưa đổi) → theo tên sheet, năm lấy từ E1 */
 function daySheetISO(n, rows){
   const e1 = serialToISO(rows && rows[0] && rows[0][4]);
   const m = String(n).match(/^\s*(\d{1,2})\s*[.\-]\s*(\d{1,2})\s*$/);
   if (!m) return e1;
-  const mo = +m[1], d = +m[2];
+  const d = +m[1], mo = +m[2];
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return e1;
+  if (e1 && +e1.slice(5,7) === mo && +e1.slice(8,10) === d) return e1;
   let y = e1 ? +e1.slice(0,4) : new Date().getFullYear();
   if (e1){ const em = +e1.slice(5,7); if (em === 12 && mo === 1) y++; else if (em === 1 && mo === 12) y--; }
   return `${y}-${pad2(mo)}-${pad2(d)}`;
