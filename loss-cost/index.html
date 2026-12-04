@@ -1494,6 +1494,8 @@ window.addEventListener('load', function () {
   <nav class="tab-nav">
     <button class="tab-btn" data-tab="overview"><span class="tab-ico">▦</span><span class="tab-txt"><b data-i18n="tabOverview">종합 현황</b><small data-i18n="tabOverviewSub">지난 달 🔒 · 당월 LIVE</small></span></button>
     <button class="tab-btn active" data-tab="daily"><span class="tab-ico">📅</span><span class="tab-txt"><b data-i18n="tabDaily">일일 손실비용 보고</b><small data-i18n="tabDailySub">당월 데이터 원천</small></span><span class="tab-live">LIVE</span></button>
+    <button class="tab-btn" data-tab="ngd"><span class="tab-ico">🔍</span><span class="tab-txt"><b>Chi tiết NG</b><small>Model · item · loại lỗi</small></span></button>
+    <button class="tab-btn" data-tab="ngt"><span class="tab-ico">📈</span><span class="tab-txt"><b>Theo dõi cải tiến</b><small>Theo người phụ trách</small></span></button>
   </nav>
   </div>
 
@@ -1534,6 +1536,9 @@ window.addEventListener('load', function () {
   </div>
 
 
+
+  <div class="tab-pane ngx" id="pane-ngd"><div id="ngDetail"></div></div>
+  <div class="tab-pane ngx" id="pane-ngt"><div id="ngTrack"></div></div>
 
   <div class="tab-pane" id="pane-overview">
     <div class="arch-banner" id="ovArchBanner" style="display: flex;">🔒 종합 현황이 <b>26-T10</b> 기준으로 표시됩니다 (일일 보고 탭에서 선택한 월 · 확정 월 데이터). 당월: <b>26-T11</b>. <a href="#" id="ovBackCur">↩ 당월로 이동</a></div>
@@ -2845,8 +2850,20 @@ function serialToISO(v){
   if (v === null || v === undefined || v === '') return null;
   if (typeof v === 'number'){ const d = XLSX.SSF.parse_date_code(v); return d ? `${d.y}-${pad2(d.m)}-${pad2(d.d)}` : null; }
   if (v instanceof Date) return `${v.getFullYear()}-${pad2(v.getMonth()+1)}-${pad2(v.getDate())}`;
-  const m = String(v).match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+  const m = String(v).match(/(\d{4})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})/);
   return m ? `${m[1]}-${pad2(m[2])}-${pad2(m[3])}` : null;
+}
+/* ngày của 1 sheet ngày: ưu tiên TÊN SHEET (12.1 → 01/12), ô E1 chỉ để lấy năm.
+   (file tháng mới hay copy từ file tháng trước nên ô E1 có thể chưa đổi ngày) */
+function daySheetISO(n, rows){
+  const e1 = serialToISO(rows && rows[0] && rows[0][4]);
+  const m = String(n).match(/^\s*(\d{1,2})\s*[.\-]\s*(\d{1,2})\s*$/);
+  if (!m) return e1;
+  const mo = +m[1], d = +m[2];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return e1;
+  let y = e1 ? +e1.slice(0,4) : new Date().getFullYear();
+  if (e1){ const em = +e1.slice(5,7); if (em === 12 && mo === 1) y++; else if (em === 1 && mo === 12) y--; }
+  return `${y}-${pad2(mo)}-${pad2(d)}`;
 }
 function modelOf(group){
   const g = String(group||'').trim();
@@ -2855,7 +2872,7 @@ function modelOf(group){
   return core.startsWith('SM-') ? core : 'SM-' + core;
 }
 const isMonthSheet = n => /(\d+)\s*월\s*\(누계\)/.test(n);
-const isDaySheet = n => /^\s*\d{1,2}\.\d{1,2}\s*$/.test(n);
+const isDaySheet = n => /^\s*\d{1,2}\s*[.\-]\s*\d{1,2}\s*$/.test(n);
 
 function parseCostSheet(rows){
   const h = rows.findIndex(r => r && String(r[0]||'').trim() === '품목그룹');
@@ -2889,7 +2906,7 @@ function parseDailyCostWorkbook(wb){
   let year = null;
   wb.SheetNames.filter(isDaySheet).forEach(n => {
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true, defval:null});
-    const iso = serialToISO(rows[0] && rows[0][4]);
+    const iso = daySheetISO(n, rows);
     const p = parseCostSheet(rows);
     if (!iso || !p) return;
     year = +iso.slice(0,4);
@@ -5105,8 +5122,8 @@ async function duStart(fileList){
         const type = detectFileType(wb);
         if (type === 'dailycost'){
           const p = parseDailyCostWorkbook(wb); const all = [];
-          wb.SheetNames.filter(isDaySheet).forEach(n => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:null }); const d = serialToISO(rows[0] && rows[0][4]); if (d === iso){ const c = parseCostSheet(rows); if (c) all.push({ date: iso, ...c.s, items: c.items }); } });
-          if (!all.length) throw new Error(Lx(`file không có sheet của ngày ${ddmm(iso)}`, `${ddmm(iso)} 시트 없음`));
+          wb.SheetNames.filter(isDaySheet).forEach(n => { const rows = XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, raw:true, defval:null }); const d = daySheetISO(n, rows); if (d === iso){ const c = parseCostSheet(rows); if (c) all.push({ date: iso, ...c.s, items: c.items }); } });
+          if (!all.length){ const ds = wb.SheetNames.filter(isDaySheet); throw new Error(Lx(`file không có sheet của ngày ${ddmm(iso)}`, `${ddmm(iso)} 시트 없음`) + (ds.length ? ` (sheet: ${ds.slice(0,6).join(', ')}${ds.length>6?'…':''})` : ` (sheet: ${wb.SheetNames.slice(0,6).join(', ')})`)); }
           parts.cost = { name: f.name, day: all[0] };
         } else if (type === 'defect'){
           const p = parseDefectDailyWorkbook(wb);
@@ -5609,5 +5626,466 @@ initDayAnalysis();
 renderAll();
 </script>
 
+
+<style id="ng-style">
+/* ===== Tab Chi tiết NG + Theo dõi cải tiến (giao diện sáng, bảng tiêu đề xanh navy) ===== */
+.ngx{ --nv:#1f3b73; --nv2:#16305f; --ln:#d9dee8; --bl:#2f5fb3; --or:#f28c28; --rd:#e03131; --gr:#2f9e44; color:#1b2440; font-family:inherit; }
+.ngx .card{ background:#fff; border:1px solid var(--ln); border-radius:10px; padding:14px 16px; margin:0 0 14px; box-shadow:0 1px 2px rgba(16,24,40,.05); }
+.ngx .hd{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ngx .ttl{ font-size:17px; font-weight:800; letter-spacing:.2px; border-left:4px solid var(--or); padding-left:10px; color:#16213e; text-transform:uppercase; }
+.ngx .ttl small{ font-weight:500; color:#7b8499; text-transform:none; margin-left:6px; font-size:14px; }
+.ngx .sp{ flex:1; }
+.ngx .seg{ display:inline-flex; background:#eef1f6; border-radius:8px; padding:3px; }
+.ngx .seg button{ border:0; background:transparent; padding:6px 14px; border-radius:6px; cursor:pointer; color:#59627a; font:inherit; font-size:13px; }
+.ngx .seg button b{ font-weight:700; color:inherit; } .ngx .seg button small{ font-size:11px; margin-left:4px; color:#8a93a8; }
+.ngx .seg button.on{ background:#fff; color:#c2410c; box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:700; }
+.ngx select,.ngx input[type=number],.ngx input[type=text]{ border:1px solid var(--ln); border-radius:8px; padding:6px 10px; font:inherit; font-size:13px; color:#1b2440; background:#fff; }
+.ngx .btn{ border:1px solid var(--ln); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; font:inherit; font-size:13px; color:#1b2440; white-space:nowrap; }
+.ngx .btn:hover{ border-color:#9fb1d6; }
+.ngx .btn.pri{ background:var(--nv); color:#fff; border-color:var(--nv); font-weight:700; }
+.ngx .btn.dan{ color:#c92a2a; border-color:#f5c2c2; background:#fff5f5; }
+.ngx .note{ font-size:12px; color:#6b7385; margin:8px 0; }
+.ngx .wchip{ display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:4px; margin:0 2px; color:#fff; }
+.ngx .w1{ background:#e03131; } .ngx .w2{ background:#f08c00; } .ngx .w3{ background:#fcc419; color:#3b2f00; }
+.ngx .tw{ overflow:auto; max-height:72vh; border:1px solid var(--ln); border-radius:6px; }
+.ngx table.ngt{ border-collapse:separate; border-spacing:0; font-size:13px; width:max-content; min-width:100%; }
+.ngx .ngt th{ position:sticky; top:0; z-index:2; background:#fde0e0; color:#5c1a1a; font-weight:700; font-size:12px; padding:6px 8px; border-right:1px solid #f3c4c4; border-bottom:1px solid #f3c4c4; line-height:1.15; text-align:center; }
+.ngx .ngt th small{ display:block; font-weight:500; font-size:11px; color:#8a4b4b; }
+.ngx .ngt td{ padding:6px 10px; border-right:1px solid #eceff4; border-bottom:1px solid #eceff4; white-space:nowrap; background:#fff; }
+.ngx .ngt td.n{ text-align:right; font-variant-numeric:tabular-nums; }
+.ngx .ngt td.c{ text-align:center; }
+.ngx .ngt td.it .clr{ color:#8a93a8; }
+.ngx .ngt td.t1{ background:#ffe3e3; color:#c92a2a; font-weight:800; }
+.ngx .ngt td.t2{ background:#fff0db; color:#d9480f; font-weight:700; }
+.ngx .ngt td.t3{ background:#fff9db; color:#8a6d00; font-weight:700; }
+.ngx .ngt tr:hover td{ background:#f4f7fd; }
+.ngx .ngt tfoot td{ position:sticky; bottom:0; background:#fff3bf; font-weight:800; border-top:2px solid #fab005; }
+.ngx .pct{ font-weight:700; }
+.ngx .empty{ padding:40px; text-align:center; color:#8a93a8; }
+/* theo dõi cải tiến */
+.ngx .banner{ background:linear-gradient(90deg,#1f3b73,#24478a); color:#fff; border-radius:10px; padding:14px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:0 0 14px; }
+.ngx .banner .lg{ background:#fff; color:var(--nv); font-weight:900; border-radius:8px; width:42px; height:42px; display:flex; align-items:center; justify-content:center; }
+.ngx .banner h2{ margin:0; font-size:21px; font-weight:900; letter-spacing:.3px; color:#fff; }
+.ngx .banner p{ margin:2px 0 0; font-size:12px; color:#c9d6f2; }
+.ngx .banner .chip{ border:1px solid rgba(255,255,255,.55); border-radius:18px; padding:6px 12px; font-size:12px; font-weight:700; color:#fff; background:transparent; }
+.ngx .banner .bw{ background:#fff; color:var(--nv); border-radius:8px; padding:8px 12px; font-weight:800; font-size:13px; border:0; cursor:pointer; }
+.ngx .trk{ display:grid; grid-template-columns:360px minmax(0,1fr) 220px 220px; border:1px solid var(--ln); border-radius:10px; overflow:hidden; margin:0 0 14px; background:#fff; }
+.ngx .trk>div{ border-right:1px solid var(--ln); min-width:0; }
+.ngx .trk>div:last-child{ border-right:0; }
+.ngx .trk .th{ background:var(--nv); color:#fff; font-weight:800; font-size:13px; padding:10px 12px; min-height:50px; box-sizing:border-box; }
+.ngx .trk .th small{ display:block; font-weight:500; font-size:11px; color:#a9bce4; }
+.ngx .trk .th3{ display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
+.ngx .trk .bd{ padding:12px; }
+.ngx .who{ display:grid; grid-template-columns:96px 1fr 1fr; gap:8px; align-items:start; }
+.ngx .ph{ width:96px; height:96px; border:2px dashed #c8d1e3; border-radius:6px; position:relative; cursor:pointer; background:#f6f8fc center/cover no-repeat; display:flex; align-items:center; justify-content:center; color:#9aa5bd; font-size:12px; text-align:center; }
+.ngx .ph .x{ position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:#3b4458; color:#fff; border:0; font-size:12px; cursor:pointer; line-height:20px; padding:0; }
+.ngx .badge{ display:flex; align-items:center; justify-content:center; text-align:center; font-weight:900; border-radius:6px; padding:6px; min-height:36px; font-size:13px; }
+.ngx .badge.m{ background:var(--nv); color:#fff; }
+.ngx .badge.i{ background:#fff3bf; color:#8a5a00; border:1px solid #f5d77a; }
+.ngx .badge select{ width:100%; border:0; background:transparent; color:inherit; font-weight:900; text-align:center; font-size:12px; padding:0; cursor:pointer; text-overflow:ellipsis; }
+.ngx .badge.m select option{ color:#1b2440; }
+.ngx .lb{ font-size:11px; font-weight:800; color:#5c6680; margin:12px 0 4px; letter-spacing:.3px; }
+.ngx .nm{ width:100%; box-sizing:border-box; font-size:19px!important; font-weight:900; padding:8px 10px!important; }
+.ngx .tg{ width:100%; box-sizing:border-box; }
+.ngx .ev{ background:#eef1f6; border-radius:8px; padding:10px 12px; font-weight:800; font-size:14px; }
+.ngx .ev.ok{ background:#e6f6ea; color:#1f7a35; } .ngx .ev.bad{ background:#ffe8e8; color:#c92a2a; }
+.ngx .cnt{ font-size:12px; color:#59627a; margin:8px 0; }
+.ngx .wk{ display:flex; gap:6px; margin:0 0 10px; }
+.ngx .wk span{ flex:1; border-radius:6px; padding:6px 8px; font-size:12px; font-weight:700; }
+.ngx .wk .a{ background:#ffe8e8; color:#c92a2a; } .ngx .wk .b{ background:#e6f6ea; color:#1f7a35; }
+.ngx .wi{ border:1px solid var(--ln); border-radius:8px; padding:8px; margin:0 0 8px; display:grid; grid-template-columns:24px 1fr auto; gap:6px; align-items:start; }
+.ngx .wi .r{ width:22px; height:22px; border-radius:5px; color:#fff; font-weight:800; font-size:12px; display:flex; align-items:center; justify-content:center; }
+.ngx .wi b{ font-size:13px; } .ngx .wi small{ display:block; font-size:11px; color:#7b8499; }
+.ngx .wi .q{ text-align:right; font-size:12px; font-weight:800; } .ngx .wi .q small{ font-weight:500; }
+.ngx .up{ color:#c92a2a; } .ngx .dn{ color:#2f9e44; }
+.ngx .ngchart{ width:100%; height:270px; display:block; }
+.ngx .lgd{ display:flex; gap:14px; justify-content:flex-end; font-size:12px; color:#3b4458; flex-wrap:wrap; }
+.ngx .lgd i{ display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:4px; vertical-align:-2px; }
+@media (max-width:1200px){ .ngx .trk{ grid-template-columns:1fr; } .ngx .trk>div{ border-right:0; border-bottom:1px solid var(--ln); } }
+@media print{ .ngx .btn,.ngx .seg,.ngx select.sel{ display:none!important; } }
+</style>
+<script id="ng-module">
+/* ======================================================================
+   NG CHI TIẾT LỖI + THEO DÕI CẢI TIẾN THEO NGƯỜI PHỤ TRÁCH
+   Nguồn: 수율상세현황조회 (PZ403QA30) → sản lượng, NG công đoạn (자공정), NG công đoạn sau (후공정)
+          공정처별불량상세조회 (PZ404QA31) → loại lỗi theo item
+   Lưu: STATE.data.ng_store[YYYY-MM].days[ISO] = { y:[[code,model,item,color,ok,own,post,input]], d:[[code,type,qty,post]] }
+        STATE.data.ng_track[id] = { model, item, name, target, photo, ord }
+   ====================================================================== */
+(function(){
+  const $ = id => document.getElementById(id);
+  const L = (vi, ko) => (typeof STATE !== 'undefined' && STATE.lang === 'ko') ? ko : vi;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const p2 = n => String(n).padStart(2, '0');
+  const fmt = n => (Math.round(n) || 0).toLocaleString('en-US');
+  const pc = (a, b, d = 1) => b > 0 ? (a / b * 100).toFixed(d) + '%' : '–';
+  const NG = { tab:'d', per:'day', date:null, all:false, sort:'pct', tper:'day', tdate:null };
+  try { Object.assign(NG, JSON.parse(localStorage.getItem('ng_ui') || '{}')); } catch(e){}
+  const saveUI = () => { try { localStorage.setItem('ng_ui', JSON.stringify({ per:NG.per, all:NG.all, sort:NG.sort, tper:NG.tper })); } catch(e){} };
+  const D = () => STATE.data;
+  const store = () => (D().ng_store = D().ng_store || {});
+  const tracks = () => (D().ng_track = D().ng_track || {});
+  const changed = () => { try { window.__assySync && window.__assySync.changed(); } catch(e){} };
+  const toast = m => { try { showToast(m); } catch(e){ console.log(m); } };
+
+  /* ---------------- ngày / kỳ ---------------- */
+  const isoOf = v => {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number'){ const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+    if (v instanceof Date) return v.getFullYear() + '-' + p2(v.getMonth() + 1) + '-' + p2(v.getDate());
+    const m = String(v).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + '-' + p2(m[2]) + '-' + p2(m[3]) : null;
+  };
+  const dt = iso => new Date(iso + 'T00:00:00Z');
+  const addD = (iso, n) => { const d = dt(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const monday = iso => { const d = dt(iso), w = (d.getUTCDay() + 6) % 7; return addD(iso, -w); };
+  const wkNo = iso => { const d = dt(iso); d.setUTCDate(d.getUTCDate() + 3 - (d.getUTCDay() + 6) % 7); const y = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - y) / 864e5 - 3 + (y.getUTCDay() + 6) % 7) / 7); };
+  const ddmm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+  const md = iso => iso.slice(5, 7) + '-' + iso.slice(8, 10);
+  function allDays(){ const out = []; Object.values(store()).forEach(m => Object.keys((m && m.days) || {}).forEach(d => out.push(d))); return [...new Set(out)].sort(); }
+  function yDays(){ return allDays().filter(d => { const x = dayRec(d); return x && x.y && x.y.length; }); }
+  function dayRec(iso){ const m = store()[iso.slice(0, 7)]; return m && m.days ? m.days[iso] : null; }
+  // các ngày thuộc kỳ của ngày iso
+  function periodDays(per, iso){
+    if (per === 'day') return [iso];
+    if (per === 'week'){ const a = monday(iso); return [0,1,2,3,4,5,6].map(i => addD(a, i)).filter(d => d <= iso); }
+    return allDays().filter(d => d.slice(0, 7) === iso.slice(0, 7) && d <= iso);
+  }
+  const perLabel = (per, iso) => per === 'day' ? md(iso) : per === 'week' ? 'W' + wkNo(iso) : 'T' + (+iso.slice(5, 7));
+  function prevPeriodEnd(per, iso){ return per === 'day' ? addD(iso, -1) : per === 'week' ? addD(monday(iso), -1) : addD(iso.slice(0, 7) + '-01', -1); }
+
+  /* ---------------- tên loại lỗi ---------------- */
+  function typeName(t){
+    const s = String(t || '').trim(); const m = s.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+    if (m && m[1]) return { ko: m[1].trim(), vi: m[2].trim(), key: s };
+    return { ko: s, vi: s, key: s };
+  }
+
+  /* ---------------- nạp file ---------------- */
+  function headerRow(rows){
+    for (let r = 0; r < Math.min(rows.length, 15); r++){
+      const x = (rows[r] || []).map(v => String(v).trim());
+      if (x.includes('날짜') && (x.includes('투입수') || x.includes('불량유형'))) return r;
+    }
+    return -1;
+  }
+  function detect(wb){
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, raw:true, defval:'' });
+    const h = headerRow(rows); if (h < 0) return null;
+    const H = rows[h].map(v => String(v).trim());
+    if (H.includes('투입수') && H.includes('자공정불량')) return { kind:'y', rows, h, H };
+    if (H.includes('불량유형') && H.includes('수량')) return { kind:'d', rows, h, H };
+    return null;
+  }
+  const col = (H, name, from = 0) => { for (let i = from; i < H.length; i++) if (H[i] === name) return i; return -1; };
+  const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+  function parseY(x){
+    const H = x.H, c = { d:col(H,'날짜'), mo:col(H,'품목그룹명'), it:col(H,'품목구분'), cl:col(H,'색상'), inp:col(H,'투입수'), ok:col(H,'생산양품량'), ok2:col(H,'양품수량'), code:col(H,'품목'), own:col(H,'자공정불량'), post:col(H,'후공정불량') };
+    const out = {};
+    x.rows.slice(x.h + 1).forEach(r => {
+      const iso = isoOf(r[c.d]); if (!iso) return;
+      const code = String(r[c.code] || '').trim() || String(r[c.it] || '').trim(); if (!code) return;
+      const k = code + '|' + String(r[c.cl] || '').trim();
+      const day = out[iso] = out[iso] || {};
+      const o = day[k] = day[k] || [code, String(r[c.mo] || '').trim(), String(r[c.it] || '').trim(), String(r[c.cl] || '').trim(), 0, 0, 0, 0];
+      o[4] += Math.max(0, num(c.ok >= 0 ? r[c.ok] : r[c.ok2])); o[5] += num(r[c.own]); o[6] += c.post >= 0 ? num(r[c.post]) : 0; o[7] += Math.max(0, num(r[c.inp]));
+    });
+    return out;
+  }
+  function parseD(x){
+    const H = x.H, c = { d:col(H,'날짜'), g:col(H,'구분'), pn:col(H,'공정처명'), code:col(H,'품목'), t:col(H,'불량유형'), q:col(H,'수량'), mo:col(H,'품목그룹명'), nm:col(H,'품목명'), cl:col(H,'색상') };
+    const out = {}, meta = {};
+    x.rows.slice(x.h + 1).forEach(r => {
+      const iso = isoOf(r[c.d]); if (!iso) return;
+      const code = String(r[c.code] || '').trim(), t = String(r[c.t] || '').trim(), q = num(r[c.q]); if (!code || !t || !q) return;
+      const post = /후공정/.test(String(r[c.g] || '')) ? 1 : 0;
+      const k = code + '\u0001' + t + '\u0001' + post;
+      const day = out[iso] = out[iso] || {};
+      day[k] = (day[k] || 0) + q;
+      meta[code] = meta[code] || [String(r[c.mo] || '').trim(), String(r[c.nm] || '').trim(), String(r[c.cl] || '').trim()];
+    });
+    const res = {};
+    Object.keys(out).forEach(iso => { res[iso] = Object.keys(out[iso]).map(k => { const [code, t, post] = k.split('\u0001'); return [code, t, out[iso][k], +post]; }); });
+    return { days: res, meta };
+  }
+  async function importWorkbooks(list){
+    let ny = 0, nd = 0; const S = store();
+    list.forEach(({ x }) => {
+      if (x.kind === 'y'){
+        const p = parseY(x);
+        Object.keys(p).forEach(iso => { const m = S[iso.slice(0, 7)] = S[iso.slice(0, 7)] || { days:{} }; m.days = m.days || {}; const d = m.days[iso] = m.days[iso] || {}; d.y = Object.values(p[iso]); m.at = Date.now(); ny++; });
+      } else {
+        const p = parseD(x);
+        Object.keys(p.days).forEach(iso => { const m = S[iso.slice(0, 7)] = S[iso.slice(0, 7)] || { days:{} }; m.days = m.days || {}; const d = m.days[iso] = m.days[iso] || {}; d.d = p.days[iso]; m.at = Date.now(); nd++; });
+        const mm = D().ng_meta = D().ng_meta || {}; Object.assign(mm, p.meta);
+      }
+    });
+    if (ny || nd){
+      const days = yDays(); if (days.length) NG.date = NG.tdate = days[days.length - 1];
+      changed(); render();
+    }
+    return { ny, nd };
+  }
+  // dùng cho ô nạp riêng của tab + chặn file PZ403/PZ404 khi thả vào trang
+  async function readWb(file){ const buf = await file.arrayBuffer(); return XLSX.read(buf, { type:'array', cellDates:false }); }
+  async function handleFiles(files){
+    const mine = [], rest = [];
+    for (const f of files){
+      let x = null;
+      if (/\.(xls|xlsx|xlsm|csv)$/i.test(f.name)){ try { x = detect(await readWb(f)); } catch(e){} }
+      if (x) mine.push({ f, x }); else rest.push(f);
+    }
+    if (mine.length){
+      const r = await importWorkbooks(mine);
+      toast(L(`Đã nạp NG: ${r.ny} ngày sản lượng (PZ403QA30) · ${r.nd} ngày loại lỗi (PZ404QA31)`, `NG 반영: 수율 ${r.ny}일 · 불량유형 ${r.nd}일`));
+    }
+    return rest;
+  }
+  if (typeof window.processFiles === 'function'){
+    const pf = window.processFiles;
+    window.processFiles = async function(files){
+      files = Array.from(files || []);
+      const rest = await handleFiles(files);
+      if (!rest.length) return files.length > 0;
+      return pf.call(this, rest);
+    };
+  }
+  function pickFiles(){
+    const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.xls,.xlsx';
+    i.onchange = async () => { const rest = await handleFiles(Array.from(i.files || [])); if (rest.length) toast(L('File không phải PZ403QA30 / PZ404QA31: ', 'PZ403QA30/PZ404QA31 아님: ') + rest.map(f => f.name).join(', ')); };
+    i.click();
+  }
+
+  /* ---------------- tổng hợp ---------------- */
+  // items theo kỳ: key = code|color → {code, model, item, color, ok, own, post, types:{type:qty}, ptypes:{}}
+  function aggregate(days){
+    const it = {}, meta = D().ng_meta || {};
+    days.forEach(iso => {
+      const r = dayRec(iso); if (!r) return;
+      (r.y || []).forEach(y => { const k = y[0]; const o = it[k] = it[k] || { code:y[0], model:y[1], item:y[2], color:y[3], ok:0, own:0, post:0, types:{}, ptypes:{}, days:{} };
+        if (!o.item && y[2]) o.item = y[2]; if (!o.model && y[1]) o.model = y[1]; if (y[3] && o.color.indexOf(y[3]) < 0) o.color = o.color ? o.color : y[3];
+        o.ok += y[4]; o.own += y[5]; o.post += y[6]; o.days[iso] = 1; });
+      (r.d || []).forEach(d => { const k = d[0]; let o = it[k];
+        if (!o){ const m = meta[k] || ['', '', '']; o = it[k] = { code:k, model:m[0], item:m[1], color:m[2], ok:0, own:0, post:0, types:{}, ptypes:{}, days:{}, noY:1 }; }
+        const T = d[3] ? o.ptypes : o.types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
+    });
+    Object.values(it).forEach(o => { if (o.noY) o.own = Object.values(o.types).reduce((a, b) => a + b, 0); o.base = o.ok + o.own; });
+    return it;
+  }
+  const short = s => String(s || '').replace(/^SM-/, 'SM-');
+
+  /* ======================= TAB CHI TIẾT NG ======================= */
+  function renderDetail(){
+    const el = $('ngDetail'); if (!el) return;
+    const days = yDays().length ? yDays() : allDays();
+    if (!days.length){
+      el.innerHTML = `<div class="card"><div class="hd"><div class="ttl">${L('NG chi tiết lỗi', 'NG 상세 불량')}</div><span class="sp"></span><button class="btn pri" data-ng="pick">⬆ ${L('Nạp PZ403QA30 + PZ404QA31', 'PZ403QA30 + PZ404QA31 업로드')}</button></div>
+        <div class="empty">${L('Chưa có dữ liệu. Nạp file <b>수율상세현황조회 (PZ403QA30)</b> và <b>공정처별불량상세조회 (PZ404QA31)</b> — có thể kéo thả vào trang.', '<b>수율상세현황조회 (PZ403QA30)</b>, <b>공정처별불량상세조회 (PZ404QA31)</b> 파일을 업로드하세요 (드래그 가능).')}</div></div>`;
+      return;
+    }
+    if (!NG.date || days.indexOf(NG.date) < 0) NG.date = days[days.length - 1];
+    const pd = periodDays(NG.per, NG.date), it = aggregate(pd);
+    let rows = Object.values(it).filter(o => NG.all || o.own > 0);
+    const types = {}; rows.forEach(o => Object.keys(o.types).forEach(t => { types[t] = (types[t] || 0) + o.types[t]; }));
+    const tcols = Object.keys(types).sort((a, b) => types[b] - types[a]);
+    const key = { pct: o => -(o.base ? o.own / o.base : 0), ng: o => -o.own, model: o => o.model + ' ' + o.item };
+    rows.sort((a, b) => { const ka = key[NG.sort](a), kb = key[NG.sort](b); return ka < kb ? -1 : ka > kb ? 1 : (b.own - a.own); });
+    const lab = perLabel(NG.per, NG.date), title = NG.per === 'day' ? ddmm(NG.date) : NG.per === 'week' ? `W${wkNo(NG.date)} (${ddmm(pd[0])} – ${ddmm(pd[pd.length - 1])})` : `${NG.date.slice(5, 7)}/${NG.date.slice(0, 4)}`;
+    const tot = rows.reduce((a, o) => { a.ok += o.ok; a.own += o.own; return a; }, { ok:0, own:0 });
+    const body = rows.map(o => {
+      const top = Object.keys(o.types).sort((a, b) => o.types[b] - o.types[a]).slice(0, 3);
+      const cells = tcols.map(t => { const v = o.types[t]; if (!v) return '<td class="n"></td>'; const r = top.indexOf(t);
+        return `<td class="n${r >= 0 ? ' t' + (r + 1) : ''}" title="${esc(typeName(t).vi)}: ${fmt(v)} EA · ${pc(v, o.own)} ${L('trong NG của item', '품목 NG 중')} · ${pc(v, o.base, 2)} ${L('so với sản lượng', '생산 대비')}">${fmt(v)}</td>`; }).join('');
+      return `<tr><td class="c">${lab}</td><td>${esc(o.model)}</td><td class="it">${esc(o.item || o.code)} ${o.color ? `<span class="clr">(${esc(o.color)})</span>` : ''}</td>
+        <td class="n">${fmt(o.ok)}</td><td class="n">${fmt(o.own)}</td><td class="n pct">${pc(o.own, o.base)}</td>${cells}</tr>`;
+    }).join('');
+    const foot = `<tr><td class="c" colspan="3">${L('TỔNG', '합계')} · ${rows.length} item</td><td class="n">${fmt(tot.ok)}</td><td class="n">${fmt(tot.own)}</td><td class="n">${pc(tot.own, tot.ok + tot.own)}</td>${tcols.map(t => `<td class="n">${fmt(types[t])}</td>`).join('')}</tr>`;
+    const opts = (NG.per === 'month' ? [...new Set(days.map(d => d.slice(0, 7)))].map(m => days.filter(d => d.slice(0, 7) === m).pop()) : NG.per === 'week' ? [...new Set(days.map(monday))].map(w => days.filter(d => monday(d) === w).pop()) : days)
+      .slice().reverse().map(d => `<option value="${d}"${pd.indexOf(d) >= 0 && (NG.per !== 'day' || d === NG.date) ? ' selected' : ''}>${NG.per === 'day' ? ddmm(d) : NG.per === 'week' ? 'W' + wkNo(d) + ' · ' + ddmm(monday(d)) : d.slice(5, 7) + '/' + d.slice(0, 4)}</option>`).join('');
+    el.innerHTML = `
+      <div class="card"><div class="hd"><div class="ttl">${L('NG chi tiết lỗi', 'NG 상세 불량')}<small>${title}</small></div><span class="sp"></span>
+        ${seg('per', NG.per)}<select class="sel" data-ng="date">${opts}</select><button class="btn" data-ng="pick">⬆ ${L('Nạp file', '파일 업로드')}</button></div></div>
+      <div class="card"><div class="hd"><div class="ttl">${L('NG công đoạn theo model · item · loại lỗi', '모델 · 품목 · 불량유형별 자공정 불량')}<small>${title}</small></div><span class="sp"></span>
+        <label style="font-size:13px"><input type="checkbox" data-ng="all"${NG.all ? ' checked' : ''}> ${L('Hiện cả item không có NG', 'NG 없는 품목도 표시')}</label>
+        <span style="font-size:13px">${L('Sắp xếp', '정렬')}</span><select data-ng="sort"><option value="pct"${NG.sort === 'pct' ? ' selected' : ''}>% NG ${L('giảm dần', '높은 순')}</option><option value="ng"${NG.sort === 'ng' ? ' selected' : ''}>NG ${L('giảm dần', '많은 순')}</option><option value="model"${NG.sort === 'model' ? ' selected' : ''}>Model A→Z</option></select>
+        <button class="btn" data-ng="xlsx">▦ ${L('Xuất Excel', '엑셀')}</button></div>
+        <div class="note">% NG = ${L('NG công đoạn ÷ (OK + NG công đoạn) · Số lượng theo thu suất PZ403QA30, loại lỗi theo PZ404QA31', '자공정불량 ÷ (양품 + 자공정불량) · 수량 PZ403QA30, 불량유형 PZ404QA31')}
+          <span class="wchip w1">Worst 1</span><span class="wchip w2">Worst 2</span><span class="wchip w3">Worst 3</span> · ${L('Rê chuột vào ô lỗi để xem %', '셀에 마우스를 올리면 % 표시')}</div>
+        ${rows.length ? `<div class="tw"><table class="ngt" id="ngTbl"><thead><tr><th>${L('Kỳ', '기간')}</th><th>MODEL</th><th>ITEM</th><th>${L('OK sản xuất', '양품')}</th><th>NG</th><th>% NG</th>
+          ${tcols.map(t => { const n = typeName(t); return `<th>${esc(n.vi.toUpperCase())}<small>${esc(n.ko)}</small></th>`; }).join('')}</tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>`
+          : `<div class="empty">${L('Không có item NG trong kỳ này', '이 기간 불량 품목 없음')}</div>`}
+      </div>`;
+  }
+  function seg(k, v){
+    return `<span class="seg" data-seg="${k}">${[['day', '일별', 'Ngày'], ['week', '주별', 'Tuần'], ['month', '월별', 'Tháng']].map(([x, ko, vi]) => `<button data-v="${x}" class="${v === x ? 'on' : ''}"><b>${ko}</b><small>${vi}</small></button>`).join('')}</span>`;
+  }
+  function exportXlsx(){
+    const t = $('ngTbl'); if (!t) return;
+    const ws = XLSX.utils.table_to_sheet(t, { raw:true });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'NG chi tiet');
+    XLSX.writeFile(wb, `NG_chi_tiet_loi_${NG.per}_${NG.date}.xlsx`);
+  }
+
+  /* ======================= TAB THEO DÕI CẢI TIẾN ======================= */
+  function trackList(){ return Object.entries(tracks()).filter(([, v]) => v && typeof v === 'object').sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)); }
+  function modelsAll(){ const m = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { if (y[1]) { m[y[1]] = m[y[1]] || {}; m[y[1]][y[0]] = y[2] + (y[3] ? ' (' + y[3] + ')' : ''); } }); }); return m; }
+  // tỷ lệ cho 1 tracker trên 1 tập ngày
+  function rateOf(tr, days){
+    let ok = 0, own = 0, post = 0, has = false; const types = {}, ptypes = {};
+    days.forEach(iso => { const r = dayRec(iso); if (!r) return;
+      (r.y || []).forEach(y => { if (y[1] !== tr.model || (tr.item && y[0] !== tr.item)) return; ok += y[4]; own += y[5]; post += y[6]; has = true; });
+      (r.d || []).forEach(d => { const meta = (D().ng_meta || {})[d[0]]; const mdl = modelOfCode(d[0]) || (meta && meta[0]); if (mdl !== tr.model || (tr.item && d[0] !== tr.item)) return; const T = d[3] ? ptypes : types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
+    });
+    const base = ok + own;
+    return { has: has && base > 0, ok, own, post, base, pOwn: base ? own / base * 100 : 0, pPost: base ? post / base * 100 : 0, pTot: base ? (own + post) / base * 100 : 0, types, ptypes };
+  }
+  let CODE_MODEL = null;
+  function modelOfCode(code){ if (!CODE_MODEL){ CODE_MODEL = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { CODE_MODEL[y[0]] = y[1]; }); }); } return CODE_MODEL[code]; }
+  function renderTrack(){
+    const el = $('ngTrack'); if (!el) return;
+    CODE_MODEL = null;
+    const days = yDays();
+    const last = days[days.length - 1];
+    if (!NG.tdate || (days.length && days.indexOf(NG.tdate) < 0)) NG.tdate = last;
+    const mon = NG.tdate ? NG.tdate.slice(5, 7) + '/' + NG.tdate.slice(0, 4) : '';
+    const opts = days.slice().reverse().map(d => `<option value="${d}"${d === NG.tdate ? ' selected' : ''}>${ddmm(d)}</option>`).join('');
+    const list = trackList();
+    el.innerHTML = `
+      <div class="banner"><span class="lg">QA</span><div><h2>${L('THEO DÕI TỈ LỆ NG THEO NGƯỜI PHỤ TRÁCH', '담당자별 불량률 개선 현황')} · ${mon}</h2><p>${L('담당자별 불량률 개선 현황 · Sản lượng & tỉ lệ NG tổng (CĐ + CĐ sau)', 'Theo dõi tỉ lệ NG theo người phụ trách · 생산량 & 총 불량률 (자공정 + 후공정)')}</p></div><span class="sp"></span>
+        <span class="chip">기준일 · ${L('Ngày chốt', '기준일')}: ${NG.tdate ? ddmm(NG.tdate) : '–'}</span><span class="chip">${L('Nguồn', '출처')}: PZ403QA30 · Pareto CĐ: PZ404QA31</span>
+        <button class="bw" data-ng="pick">⬆ ${L('Nạp file', '파일 업로드')}</button><button class="bw" data-ng="print">In / PDF</button></div>
+      <div class="card"><div class="hd"><div class="ttl">${L('Bảng theo dõi người phụ trách', '담당자별 추적표')}<small>${L('담당자 · 모델 · 아이템별 불량률 추이', 'Model · item · xu hướng NG')}</small></div><span class="sp"></span>
+        <span class="note" style="margin:0">${L('Điền tên · bấm ô ảnh để thêm ảnh · chọn model / item', '이름 입력 · 사진 클릭 추가 · 모델/아이템 선택')}</span>
+        ${seg('tper', NG.tper)}<select class="sel" data-ng="tdate">${opts}</select><button class="btn pri" data-ng="add">+ ${L('Thêm bảng', '표 추가')}</button></div></div>
+      ${!days.length ? `<div class="card empty">${L('Chưa có dữ liệu sản lượng — nạp file 수율상세현황조회 (PZ403QA30) trước.', '수율 데이터 없음 — PZ403QA30 파일을 먼저 업로드하세요.')}</div>`
+        : list.length ? list.map(([id, tr]) => trackCard(id, tr, days)).join('') : `<div class="card empty">${L('Chưa có bảng nào — bấm <b>+ Thêm bảng</b>.', '<b>+ 표 추가</b>를 눌러 추가하세요.')}</div>`}`;
+  }
+  function trackCard(id, tr, days){
+    const models = modelsAll(), mlist = Object.keys(models).sort(), items = models[tr.model] || {};
+    const target = +tr.target || 0, ref = NG.tdate, per = NG.tper;
+    // các mốc trên biểu đồ
+    let pts = [];
+    if (per === 'day'){ for (let i = 16; i >= 0; i--){ const d = addD(ref, -i); pts.push({ lab: md(d), days:[d], cur: i === 0 }); } }
+    else if (per === 'week'){ for (let i = 7; i >= 0; i--){ const e = addD(monday(ref), -7 * i + 6), a = monday(e); pts.push({ lab:'W' + wkNo(a), days:[0,1,2,3,4,5,6].map(k => addD(a, k)).filter(d => d <= ref), cur: i === 0 }); } }
+    else { const y = +ref.slice(0, 4), m = +ref.slice(5, 7); for (let i = 5; i >= 0; i--){ let mm = m - i, yy = y; while (mm < 1){ mm += 12; yy--; } const key = yy + '-' + p2(mm); pts.push({ lab:'T' + mm, days: allDays().filter(d => d.slice(0, 7) === key && d <= ref), cur: i === 0 }); } }
+    pts.forEach(p => { p.r = rateOf(tr, p.days); });
+    let months = [];
+    if (per !== 'month'){ const y = +ref.slice(0, 4), m = +ref.slice(5, 7), pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+      months = [[py + '-' + p2(pm), 'T' + pm], [y + '-' + p2(m), 'T' + m]].map(([k, lab]) => ({ lab, r: rateOf(tr, allDays().filter(d => d.slice(0, 7) === k && d <= ref)) })); }
+    const curR = pts[pts.length - 1].r;
+    // đánh giá
+    const mDays = days.filter(d => d.slice(0, 7) === ref.slice(0, 7) && d <= ref).map(d => rateOf(tr, [d])).filter(r => r.has);
+    const okDays = target > 0 ? mDays.filter(r => r.pTot <= target).length : 0;
+    const prevR = rateOf(tr, periodDays(per, prevPeriodEnd(per, ref)));
+    let ev = `<div class="ev">${md(ref)}: ${L('Chưa đủ dữ liệu so sánh', '비교 데이터 부족')}</div>`;
+    if (curR.has && target > 0) ev = `<div class="ev ${curR.pTot <= target ? 'ok' : 'bad'}">${perLabel(per, ref)}: ${curR.pTot.toFixed(2)}% ${curR.pTot <= target ? L('✔ Đạt mục tiêu', '✔ 목표 달성') : L('✖ Chưa đạt mục tiêu', '✖ 목표 미달')}${prevR.has ? ` <small style="font-weight:600">(${L('kỳ trước', '전기')} ${prevR.pTot.toFixed(2)}%)</small>` : ''}</div>`;
+    const itemOpts = `<option value="">${L('Tất cả item', '전체 아이템')}</option>` + Object.entries(items).sort((a, b) => a[1] < b[1] ? -1 : 1).map(([c, n]) => `<option value="${esc(c)}"${c === tr.item ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const prevDays = periodDays(per, prevPeriodEnd(per, ref)), curDays = periodDays(per, ref);
+    const cmpLab = `${perLabel(per, ref)} vs ${perLabel(per, prevPeriodEnd(per, ref))}`;
+    return `<div class="trk" data-id="${id}">
+      <div><div class="th th3"><div>${L('ẢNH', '사진')}<small>사진</small></div><div>MODEL<small>모델</small></div><div>ITEM<small>아이템</small></div></div>
+        <div class="bd"><div class="who">
+          <div class="ph" data-ng="photo" style="${tr.photo ? `background-image:url(${tr.photo})` : ''}">${tr.photo ? `<button class="x" data-ng="nophoto" title="${L('Xóa ảnh', '사진 삭제')}">✕</button>` : L('+ Ảnh', '+ 사진')}</div>
+          <div class="badge m"><select data-f="model"><option value="">${L('Chọn model', '모델 선택')}</option>${mlist.map(m => `<option${m === tr.model ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+          <div class="badge i"><select data-f="item">${itemOpts}</select></div></div>
+          <div class="lb">${L('PHỤ TRÁCH', '담당자')} · 담당자</div><input type="text" class="nm" data-f="name" value="${esc(tr.name || '')}" placeholder="${L('Tên người phụ trách', '담당자 이름')}">
+          <div class="lb">${L('MỤC TIÊU NG %', '목표 불량률 %')} · 목표</div><input type="number" step="0.01" min="0" class="tg" data-f="target" value="${target ? target.toFixed(2) : ''}" placeholder="1.00">
+          <div class="lb">${L('ĐÁNH GIÁ THEO NGÀY', '일별 평가')}</div>${ev}
+          <div class="cnt">${okDays}/${mDays.length} ${L('ngày đạt mục tiêu', '일 목표 달성')} (${L('tính đến', '기준')} ${md(ref)})</div>
+          <button class="btn dan" data-ng="del">🗑 ${L('Xoá bảng này', '이 표 삭제')}</button></div></div>
+      <div><div class="th">${L('TỶ LỆ NG CÔNG ĐOẠN & CÔNG ĐOẠN SAU', '자공정 · 후공정 불량률 추이')} · ${per === 'day' ? L('THEO NGÀY', '일별') : per === 'week' ? L('THEO TUẦN', '주별') : L('THEO THÁNG', '월별')}<small>자공정 · 후공정 불량률 추이</small></div>
+        <div class="bd"><div class="lgd"><span><i style="border:2px solid #69db7c;background:#e6fcf5"></i>${L('Mục tiêu', '목표')} ${target ? target.toFixed(2) + '%' : '–'}</span><span><i style="border:2px solid #e03131;background:#fff"></i>${L('Tỷ lệ NG tổng %', '총 불량률 %')}</span><span><i style="background:#2f5fb3"></i>${L('NG công đoạn %', '자공정 %')}</span><span><i style="background:#f28c28"></i>${L('NG công đoạn sau %', '후공정 %')}</span></div>
+          ${chartSVG(months, pts, target)}</div></div>
+      <div><div class="th">${L('WORST NG CÔNG ĐOẠN', '자공정 불량 Worst')}<small>자공정 불량 Worst · ${cmpLab}</small></div><div class="bd">${worst(curR.types, rateOf(tr, prevDays).types, curR.own, curR.ok, false)}</div></div>
+      <div><div class="th">${L('WORST NG CÔNG ĐOẠN SAU', '후공정 불량 Worst')}<small>후공정 불량 Worst · ${cmpLab}</small></div><div class="bd">${worst(curR.ptypes, rateOf(tr, prevDays).ptypes, curR.post, curR.ok, true)}</div></div>
+    </div>`;
+  }
+  function worst(T, P, ng, ok, post){
+    const top = Object.keys(T).sort((a, b) => T[b] - T[a]).slice(0, 3);
+    const head = `<div class="wk"><span class="a">NG: ${fmt(ng)} EA</span><span class="b">OK: ${ok ? fmt(ok) : '—'}</span></div>`;
+    if (!top.length) return head + `<div class="note">${ng ? (post ? L('Chưa có chi tiết loại lỗi công đoạn sau', '후공정 불량유형 상세 없음') : L('Chưa có chi tiết loại lỗi (PZ404QA31)', '불량유형 상세 없음 (PZ404QA31)')) : L('Không có NG', 'NG 없음')}</div>`;
+    const cls = ['#e03131', '#f08c00', '#fcc419'];
+    return head + top.map((t, i) => { const n = typeName(t), v = T[t], p = P[t] || 0, dlt = v - p;
+      return `<div class="wi"><span class="r" style="background:${cls[i]}">${i + 1}</span><div><b>${esc(n.vi)}</b><small>${esc(n.ko)}</small></div>
+        <div class="q">${fmt(v)} EA<small>${ng ? pc(v, ng) : ''}</small><small class="${dlt > 0 ? 'up' : dlt < 0 ? 'dn' : ''}">${p ? (dlt > 0 ? '▲ ' : dlt < 0 ? '▼ ' : '') + fmt(Math.abs(dlt)) + ' ' + L('so kỳ trước', '전기 대비') : L('kỳ trước: 0', '전기 0')}</small></div></div>`; }).join('');
+  }
+  function chartSVG(months, pts, target){
+    const W = 900, H = 270, l = 46, r = 10, t = 34, b = 26, ph = H - t - b;
+    const all = months.concat(pts).filter(p => p.r.has);
+    let mx = Math.max(target * 1.4, ...all.map(p => p.r.pTot), 1); mx = Math.ceil(mx / 5) * 5 || 5; if (mx <= 6) mx = Math.ceil(Math.max(target * 1.4, ...all.map(p => p.r.pTot), 1));
+    const n = months.length + pts.length, gap = months.length ? 1 : 0, slot = (W - l - r) / (n + gap * 0.5), y = v => t + ph - v / mx * ph;
+    let s = `<svg class="ngchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">`;
+    for (let i = 0; i <= 5; i++){ const v = mx / 5 * i, yy = y(v); s += `<line x1="${l}" x2="${W - r}" y1="${yy}" y2="${yy}" stroke="#eef1f6"/><text x="${l - 6}" y="${yy + 4}" font-size="11" text-anchor="end" fill="#6b7385">${v.toFixed(mx < 10 ? 1 : 1)}%</text>`; }
+    const xs = []; let k = 0;
+    if (months.length){ const x0 = l, x1 = l + slot * months.length; s += `<rect x="${x0}" y="${t - 8}" width="${x1 - x0}" height="${ph + 8}" fill="#eef1f6"/><text x="${(x0 + x1) / 2}" y="${t + 8}" font-size="12" font-weight="700" text-anchor="middle" fill="#1b2440">${L('THEO THÁNG', '월별')}</text>`; }
+    months.forEach((p, i) => { xs.push({ p, x: l + slot * (i + 0.5), m:1 }); });
+    pts.forEach((p, i) => { xs.push({ p, x: l + slot * (months.length + gap * 0.5 + i + 0.5) }); });
+    const cur = xs[xs.length - 1]; s += `<rect x="${cur.x - slot / 2}" y="${t - 8}" width="${slot}" height="${ph + 8}" fill="#fff3bf" opacity=".8"/>`;
+    if (target > 0) s += `<line x1="${l}" x2="${W - r}" y1="${y(target)}" y2="${y(target)}" stroke="#2f9e44" stroke-dasharray="5 4" stroke-width="1.5"/>`;
+    const bw = Math.min(34, slot * 0.6), line = [];
+    xs.forEach(({ p, x }) => {
+      const R = p.r;
+      if (!R.has){ s += `<text x="${x}" y="${t + ph - 6}" font-size="11" text-anchor="middle" fill="#b6bdcc"><title>${L('Chưa có SL', '수량 없음')}</title>–</text>`; }
+      else {
+        const y1 = y(R.pOwn), y2 = y(R.pOwn + R.pPost);
+        s += `<rect x="${x - bw / 2}" y="${y1}" width="${bw}" height="${t + ph - y1}" fill="#2f5fb3"><title>NG CĐ ${R.pOwn.toFixed(2)}% (${fmt(R.own)} EA)</title></rect>`;
+        if (R.pPost > 0) s += `<rect x="${x - bw / 2}" y="${y2}" width="${bw}" height="${y1 - y2}" fill="#f28c28"><title>NG CĐ sau ${R.pPost.toFixed(2)}% (${fmt(R.post)} EA)</title></rect>`;
+        if (t + ph - y1 > 14) s += `<text x="${x}" y="${t + ph - 4}" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${R.pOwn.toFixed(2)}</text>`;
+        if (y1 - y2 > 14) s += `<text x="${x}" y="${(y1 + y2) / 2 + 4}" font-size="10" font-weight="700" text-anchor="middle" fill="#fff">${R.pPost.toFixed(2)}</text>`;
+        line.push([x, y(R.pTot), R.pTot]);
+      }
+    });
+    if (line.length > 1) s += `<polyline points="${line.map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="#e03131" stroke-width="1.8"/>`;
+    line.forEach(([x, yy, v]) => { const tw = String(v.toFixed(2)).length * 7 + 12;
+      s += `<circle cx="${x}" cy="${yy}" r="4.5" fill="#fff" stroke="#e03131" stroke-width="2"/><rect x="${x - tw / 2}" y="${yy - 24}" width="${tw}" height="16" fill="#fff" stroke="#e03131" stroke-width="1"/><text x="${x}" y="${yy - 12}" font-size="11" font-weight="700" text-anchor="middle" fill="#e03131">${v.toFixed(2)}%</text>`; });
+    xs.forEach(({ p, x, m }, i) => { s += `<text x="${x}" y="${H - 8}" font-size="11" text-anchor="middle" font-weight="${m || i === xs.length - 1 ? 800 : 500}" fill="${i === xs.length - 1 ? '#e03131' : '#1b2440'}">${p.lab}</text>`; });
+    return s + '</svg>';
+  }
+  function resizePhoto(file){
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const S = 180, c = document.createElement('canvas'), k = Math.max(S / im.width, S / im.height); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(im, (S - im.width * k) / 2, (S - im.height * k) / 2, im.width * k, im.height * k); res(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = rej; im.src = fr.result; }; fr.onerror = rej; fr.readAsDataURL(file); });
+  }
+
+  /* ---------------- sự kiện ---------------- */
+  function render(){
+    const b1 = document.querySelector('.tab-btn[data-tab="ngd"] .tab-txt'), b2 = document.querySelector('.tab-btn[data-tab="ngt"] .tab-txt');
+    if (b1) b1.innerHTML = `<b>${L('Chi tiết NG', 'NG 상세')}</b><small>${L('Model · item · loại lỗi', '모델 · 품목 · 불량유형')}</small>`;
+    if (b2) b2.innerHTML = `<b>${L('Theo dõi cải tiến', '개선 추적')}</b><small>${L('Theo người phụ trách', '담당자별 불량률')}</small>`;
+    if (STATE.tab === 'ngd') renderDetail(); if (STATE.tab === 'ngt') renderTrack(); }
+  const root = () => [$('ngDetail'), $('ngTrack')];
+  document.addEventListener('click', async e => {
+    const host = e.target.closest('#ngDetail,#ngTrack'); if (!host) return;
+    const sg = e.target.closest('[data-seg] button');
+    if (sg){ const k = sg.parentNode.dataset.seg; NG[k] = sg.dataset.v; saveUI(); render(); return; }
+    const a = e.target.closest('[data-ng]'); if (!a) return; const act = a.dataset.ng, card = a.closest('.trk'), id = card && card.dataset.id;
+    if (act === 'pick') return pickFiles();
+    if (act === 'xlsx') return exportXlsx();
+    if (act === 'print') return window.print();
+    if (act === 'add'){ const ms = Object.keys(modelsAll()).sort(), n = Object.keys(tracks()).length; tracks()['t' + Date.now().toString(36)] = { model: ms[0] || '', item:'', name:'', target:1, photo:'', ord: Date.now() }; changed(); render(); return; }
+    if (act === 'del' && id){ if (!confirm(L('Xoá bảng theo dõi này?', '이 추적표를 삭제할까요?'))) return; delete tracks()[id]; D().ng_track = Object.assign({}, tracks()); changed(); render(); return; }
+    if (act === 'nophoto' && id){ e.stopPropagation(); tracks()[id].photo = ''; changed(); render(); return; }
+    if (act === 'photo' && id){ const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+      i.onchange = async () => { const f = i.files && i.files[0]; if (!f) return; try { tracks()[id].photo = await resizePhoto(f); changed(); render(); } catch(err){ toast(L('Không đọc được ảnh', '이미지 오류')); } }; i.click(); }
+  });
+  document.addEventListener('change', e => {
+    const host = e.target.closest('#ngDetail,#ngTrack'); if (!host) return;
+    const a = e.target.dataset.ng;
+    if (a === 'date'){ NG.date = e.target.value; render(); return; }
+    if (a === 'tdate'){ NG.tdate = e.target.value; render(); return; }
+    if (a === 'all'){ NG.all = e.target.checked; saveUI(); render(); return; }
+    if (a === 'sort'){ NG.sort = e.target.value; saveUI(); render(); return; }
+    const f = e.target.dataset.f, card = e.target.closest('.trk'); if (!f || !card) return;
+    const tr = tracks()[card.dataset.id]; if (!tr) return;
+    if (f === 'model'){ tr.model = e.target.value; tr.item = ''; }
+    else if (f === 'item') tr.item = e.target.value;
+    else if (f === 'name') tr.name = e.target.value.trim();
+    else if (f === 'target') tr.target = Math.max(0, parseFloat(e.target.value) || 0);
+    changed(); render();
+  });
+  // ngày của tab Chi tiết NG có thể chọn theo tuần/tháng: giá trị option là ngày cuối kỳ
+  /* gắn vào vòng render chung của trang */
+  const ra = window.renderAll;
+  if (typeof ra === 'function'){ window.renderAll = function(){ const r = ra.apply(this, arguments); try { render(); } catch(err){ console.warn('[NG]', err); } return r; }; }
+  window.NGMOD = { render, importWorkbooks, detect, aggregate, state: NG };
+})();
+</script>
 
 </body></html>
