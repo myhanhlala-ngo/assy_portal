@@ -5627,6 +5627,35 @@ renderAll();
 </script>
 
 
+<style id="tab-pill-style">
+/* Nút tab kiểu thẻ (navy, tab đang mở màu vàng) — giữ nguyên vị trí */
+body .tab-nav, body.theme-dark .tab-nav, body.theme-light .tab-nav{ background:transparent!important; border:0!important; padding:4px 0!important; gap:10px!important; flex-wrap:wrap; }
+body .tab-nav .tab-btn, body.theme-dark .tab-nav .tab-btn, body.theme-light .tab-nav .tab-btn{
+  display:flex!important; align-items:center; gap:10px; padding:9px 16px 9px 10px!important; min-height:52px;
+  background:linear-gradient(180deg,#2b4a86 0%,#1d3566 100%)!important; border:1px solid #3d5f9e!important; border-bottom:1px solid #3d5f9e!important;
+  border-radius:12px!important; color:#fff!important; box-shadow:0 2px 6px rgba(8,20,48,.35), inset 0 1px 0 rgba(255,255,255,.12)!important;
+  transition:transform .12s, box-shadow .12s, filter .12s; cursor:pointer; text-align:left; }
+body .tab-nav .tab-btn:hover{ filter:brightness(1.12); transform:translateY(-1px); }
+body .tab-nav .tab-btn .tab-ico{ width:34px; height:34px; flex:0 0 34px; border-radius:9px; display:flex!important; align-items:center; justify-content:center; font-size:18px;
+  background:linear-gradient(180deg,#f2b84b,#d98b1c); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); color:#fff; }
+body .tab-nav .tab-btn:nth-child(2) .tab-ico{ background:linear-gradient(180deg,#5b6f9c,#3c4f7a); }
+body .tab-nav .tab-btn:nth-child(3) .tab-ico{ background:linear-gradient(180deg,#e2665a,#b8392f); }
+body .tab-nav .tab-btn:nth-child(4) .tab-ico{ background:linear-gradient(180deg,#4fb37a,#2b8a52); }
+body .tab-nav .tab-btn .tab-txt{ display:flex!important; flex-direction:column; line-height:1.2; }
+body .tab-nav .tab-btn .tab-txt b{ font-size:15px; font-weight:800; color:#fff!important; letter-spacing:.2px; }
+body .tab-nav .tab-btn .tab-txt small{ display:block!important; font-size:11.5px; font-weight:500; color:#c3d2f0!important; margin-top:2px; }
+body .tab-nav .tab-btn.active, body.theme-dark .tab-nav .tab-btn.active, body.theme-light .tab-nav .tab-btn.active{
+  background:linear-gradient(180deg,#ffd666 0%,#f6b73c 100%)!important; border-color:#e8a21c!important; color:#3b2a00!important;
+  box-shadow:0 3px 10px rgba(246,183,60,.45), inset 0 1px 0 rgba(255,255,255,.5)!important; }
+body .tab-nav .tab-btn.active .tab-txt b{ color:#2b1f00!important; }
+body .tab-nav .tab-btn.active .tab-txt small{ color:#6b4e00!important; }
+body .tab-nav .tab-btn.active .tab-ico{ background:linear-gradient(180deg,#2b4a86,#1d3566)!important; color:#ffd666!important; box-shadow:none; filter:none; }
+body .tab-nav .tab-btn .tab-txt small{ font-style:normal!important; }
+body .tab-nav .tab-btn .tab-live{ margin-left:4px; }
+body.is-scrolled .tab-nav .tab-btn{ min-height:40px; padding:5px 12px 5px 6px!important; }
+body.is-scrolled .tab-nav .tab-btn .tab-ico{ width:28px; height:28px; flex-basis:28px; font-size:15px; }
+@media (max-width:640px){ body .tab-nav .tab-btn .tab-txt small{ display:none!important; } }
+</style>
 <style id="ng-style">
 /* ===== Tab Chi tiết NG + Theo dõi cải tiến (giao diện sáng, bảng tiêu đề xanh navy) ===== */
 .ngx{ --nv:#1f3b73; --nv2:#16305f; --ln:#d9dee8; --bl:#2f5fb3; --or:#f28c28; --rd:#e03131; --gr:#2f9e44; color:#1b2440; font-family:inherit; }
