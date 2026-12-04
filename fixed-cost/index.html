@@ -301,6 +301,15 @@ body.lang-ko .kc-go em,body.lang-ko .kc-go .ksep{display:none}
 body.editing td.fx{background:#f3f5f9!important;cursor:not-allowed;color:#5b6576}
 body.editing td.fx.cum{background:#eef1f6!important}
 @media(min-width:2200px){.wrap,.tbar-in{max-width:2400px}}
+
+/* thanh tiêu đề gọn + cố định khi cuộn (ngay dưới thanh công cụ) */
+header{position:sticky;top:var(--tbh,58px);z-index:45;padding:6px 0 8px;margin:0 -4px;padding-left:4px;padding-right:4px;background:#e9edf3}
+header .top{padding:10px 22px!important;border-radius:10px!important;align-items:center}
+header .top h1{font-size:22px}
+header .langbox{padding:5px 10px 6px}.lb-t{margin-bottom:3px}
+header .cur-btn{height:34px}
+.panel{scroll-margin-top:calc(var(--tbh,58px) + 90px)}
+@media print{header{position:static}}
 </style>
 </head>
 <body class="">
@@ -730,9 +739,7 @@ body.editing td.fx.cum{background:#eef1f6!important}
 <header>
   <div class="top">
     <div>
-      <span class="tag">BÁO CÁO BAN GIÁM ĐỐC · <span class="ko">경영진 보고</span></span>
       <h1>Chi phí cố định – Bộ phận Lắp ráp<span class="ko">조립 고정비 현황</span></h1>
-      <div class="meta">Kỳ báo cáo: Tháng 1 – Tháng 10/2026 &nbsp;|&nbsp; Đơn vị: VND <span class="ko">(단위: VND)</span> &nbsp;|&nbsp; Ngày lập: 04/12/2026</div>
     </div>
     <div class="hctl" data-noi18n="">
       <div class="langbox"><div class="lb-t">LANGUAGE</div><div class="lb-f">
@@ -742,11 +749,6 @@ body.editing td.fx.cum{background:#eef1f6!important}
       <div class="curbox"><button id="curBtn" class="cur-btn"><span class="cur-ic">⟳</span><span id="curBtnTxt">VND → KRW</span></button>
         <button id="rateTxt" class="rate-t">1 KRW = 19 VND</button></div>
     </div>
-  </div>
-  <div class="strip">
-    <span>Bộ phận: <b>Lắp ráp MX (조립)</b></span>
-    <span>Phạm vi: <b>Nhân công · Điện · Văn phòng phẩm/VTTH · Thuê TB · Sửa chữa TB</b></span>
-    <span>Tháng 10: <b>số liệu lũy kế giữa tháng, chưa chốt</b></span>
   </div>
 </header>
 
@@ -1160,7 +1162,7 @@ function renderKPI(md,fs,ls,vs,es){
    <div class="kc-l1"><span>${k.l1}</span><span class="kc-d ${k.d.c}" title="${k.dn}">${k.d.t}</span></div>
    <div class="kc-l2">${k.l2}<span class="kc-dn">${k.dn}</span></div>
    <button class="kc-go" data-goto="${k.go}">▶ 분석 보기<span class="ksep"> · </span><em>Xem phân tích</em></button></div>`).join('');
-  kband.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.goto);window.scrollTo({top:t.getBoundingClientRect().top+scrollY-80,behavior:'smooth'})}))}
+  kband.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.goto);window.scrollTo({top:t.getBoundingClientRect().top+scrollY-(document.querySelector('.tbar').offsetHeight+document.querySelector('header').offsetHeight+12),behavior:'smooth'})}))}
 
 </script>
 <script>
@@ -1202,7 +1204,7 @@ $$('.dd-menu [data-act]').forEach(it=>it.addEventListener('click',e=>{e.stopProp
 $$('.rb [data-act]').forEach(it=>it.addEventListener('mousedown',e=>e.preventDefault()));
 $('#btnEdit').addEventListener('click',()=>ACT.edit());
 $$('.rb [data-act]').forEach(it=>it.addEventListener('click',e=>{ACT[it.dataset.act]&&ACT[it.dataset.act](it)}));
-$$('[data-goto]').forEach(it=>it.addEventListener('click',()=>{$$('.dd.open').forEach(x=>x.classList.remove('open'));const t=document.getElementById(it.dataset.goto);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-110,behavior:'smooth'})}));
+$$('[data-goto]').forEach(it=>it.addEventListener('click',()=>{$$('.dd.open').forEach(x=>x.classList.remove('open'));const t=document.getElementById(it.dataset.goto);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-(document.querySelector('.tbar').offsetHeight+document.querySelector('header').offsetHeight+12),behavior:'smooth'})}));
 
 /* ---------- grid model ---------- */
 function gridOf(t){const g=[];[...t.rows].forEach((tr,r)=>{g[r]=g[r]||[];let c=0;[...tr.cells].forEach(td=>{while(g[r][c])c++;const rs=td.rowSpan||1,cs=td.colSpan||1;for(let i=0;i<rs;i++)for(let j=0;j<cs;j++)(g[r+i]=g[r+i]||[])[c+j]=td;td._r=r;td._c=c;c+=cs})});return g}
@@ -1497,5 +1499,9 @@ applyAll();
   window.__assySync = SYNC;
   var s0 = store.set; store.set = function(key, v){ var r = s0.apply(this, arguments); if (key === LS_STATE){ RENDERED = sig(); try { SYNC.changed(); } catch (e) {} } return r; };
 })();
+</script>
+<script>
+/* chiều cao thanh công cụ → đặt vị trí cố định cho thanh tiêu đề */
+(function(){var tb=document.querySelector('.tbar');function f(){document.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px')}f();window.addEventListener('resize',f);try{new ResizeObserver(f).observe(tb)}catch(e){}})();
 </script>
 </body></html>
