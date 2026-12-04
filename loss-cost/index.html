@@ -75,8 +75,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     min-height:100vh;
     padding:20px 22px 40px;
   }
-  .wrap{max-width:1480px; margin:0 auto;}
-  @media (min-width:1600px){ body{ padding-left:32px; padding-right:32px; } }
+  .wrap{max-width:none; margin:0 auto;}  /* full chiều ngang để trình chiếu */
+  @media (min-width:1600px){ body{ padding-left:20px; padding-right:20px; } }
+  @media (min-width:2200px){ .wrap{ max-width:2400px; } }
 
   /* ---------- HEADER ---------- */
   header.top{
@@ -5627,6 +5628,35 @@ renderAll();
 </script>
 
 
+<style id="tab-pill-style">
+/* Nút tab kiểu thẻ (navy, tab đang mở màu vàng) — giữ nguyên vị trí */
+body .tab-nav, body.theme-dark .tab-nav, body.theme-light .tab-nav{ background:transparent!important; border:0!important; padding:4px 0!important; gap:10px!important; flex-wrap:wrap; }
+body .tab-nav .tab-btn, body.theme-dark .tab-nav .tab-btn, body.theme-light .tab-nav .tab-btn{
+  display:flex!important; align-items:center; gap:10px; padding:9px 16px 9px 10px!important; min-height:52px;
+  background:linear-gradient(180deg,#2b4a86 0%,#1d3566 100%)!important; border:1px solid #3d5f9e!important; border-bottom:1px solid #3d5f9e!important;
+  border-radius:12px!important; color:#fff!important; box-shadow:0 2px 6px rgba(8,20,48,.35), inset 0 1px 0 rgba(255,255,255,.12)!important;
+  transition:transform .12s, box-shadow .12s, filter .12s; cursor:pointer; text-align:left; }
+body .tab-nav .tab-btn:hover{ filter:brightness(1.12); transform:translateY(-1px); }
+body .tab-nav .tab-btn .tab-ico{ width:34px; height:34px; flex:0 0 34px; border-radius:9px; display:flex!important; align-items:center; justify-content:center; font-size:18px;
+  background:linear-gradient(180deg,#f2b84b,#d98b1c); box-shadow:inset 0 1px 0 rgba(255,255,255,.35); color:#fff; }
+body .tab-nav .tab-btn:nth-child(2) .tab-ico{ background:linear-gradient(180deg,#5b6f9c,#3c4f7a); }
+body .tab-nav .tab-btn:nth-child(3) .tab-ico{ background:linear-gradient(180deg,#e2665a,#b8392f); }
+body .tab-nav .tab-btn:nth-child(4) .tab-ico{ background:linear-gradient(180deg,#4fb37a,#2b8a52); }
+body .tab-nav .tab-btn .tab-txt{ display:flex!important; flex-direction:column; line-height:1.2; }
+body .tab-nav .tab-btn .tab-txt b{ font-size:15px; font-weight:800; color:#fff!important; letter-spacing:.2px; }
+body .tab-nav .tab-btn .tab-txt small{ display:block!important; font-size:11.5px; font-weight:500; color:#c3d2f0!important; margin-top:2px; }
+body .tab-nav .tab-btn.active, body.theme-dark .tab-nav .tab-btn.active, body.theme-light .tab-nav .tab-btn.active{
+  background:linear-gradient(180deg,#ffd666 0%,#f6b73c 100%)!important; border-color:#e8a21c!important; color:#3b2a00!important;
+  box-shadow:0 3px 10px rgba(246,183,60,.45), inset 0 1px 0 rgba(255,255,255,.5)!important; }
+body .tab-nav .tab-btn.active .tab-txt b{ color:#2b1f00!important; }
+body .tab-nav .tab-btn.active .tab-txt small{ color:#6b4e00!important; }
+body .tab-nav .tab-btn.active .tab-ico{ background:linear-gradient(180deg,#2b4a86,#1d3566)!important; color:#ffd666!important; box-shadow:none; filter:none; }
+body .tab-nav .tab-btn .tab-txt small{ font-style:normal!important; }
+body .tab-nav .tab-btn .tab-live{ margin-left:4px; }
+body.is-scrolled .tab-nav .tab-btn{ min-height:40px; padding:5px 12px 5px 6px!important; }
+body.is-scrolled .tab-nav .tab-btn .tab-ico{ width:28px; height:28px; flex-basis:28px; font-size:15px; }
+@media (max-width:640px){ body .tab-nav .tab-btn .tab-txt small{ display:none!important; } }
+</style>
 <style id="ng-style">
 /* ===== Tab Chi tiết NG + Theo dõi cải tiến (giao diện sáng, bảng tiêu đề xanh navy) ===== */
 .ngx{ --nv:#1f3b73; --nv2:#16305f; --ln:#d9dee8; --bl:#2f5fb3; --or:#f28c28; --rd:#e03131; --gr:#2f9e44; color:#1b2440; font-family:inherit; }
@@ -5927,13 +5957,18 @@ renderAll();
 
   /* ======================= TAB THEO DÕI CẢI TIẾN ======================= */
   function trackList(){ return Object.entries(tracks()).filter(([, v]) => v && typeof v === 'object').sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)); }
-  function modelsAll(){ const m = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { if (y[1]) { m[y[1]] = m[y[1]] || {}; m[y[1]][y[0]] = y[2] + (y[3] ? ' (' + y[3] + ')' : ''); } }); }); return m; }
+  function modelsAll(){ const m = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { if (y[1]) { m[y[1]] = m[y[1]] || {}; const nm = itemName(y[0], y[2]); m[y[1]][nm] = nm; } }); }); return m; }
+  // tên item (gộp mọi màu); dữ liệu cũ lưu theo mã → đổi sang tên
+  function itemName(code, name){ return String(name || (codeInfo()[code] || {}).n || code || '').trim(); }
+  let CODE_INFO = null;
+  function codeInfo(){ if (!CODE_INFO){ CODE_INFO = {}; const meta = D().ng_meta || {}; Object.keys(meta).forEach(c => { CODE_INFO[c] = { m: meta[c][0], n: String(meta[c][1] || '').replace(/^.*?;\s*/, '').trim() }; }); allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { CODE_INFO[y[0]] = { m: y[1], n: String(y[2] || '').trim() }; }); }); } return CODE_INFO; }
+  function trItem(tr){ const ci = codeInfo()[tr.item]; return ci ? ci.n : tr.item; }
   // tỷ lệ cho 1 tracker trên 1 tập ngày
   function rateOf(tr, days){
-    let ok = 0, own = 0, post = 0, has = false; const types = {}, ptypes = {};
+    let ok = 0, own = 0, post = 0, has = false; const types = {}, ptypes = {}, it = tr.item ? trItem(tr) : '';
     days.forEach(iso => { const r = dayRec(iso); if (!r) return;
-      (r.y || []).forEach(y => { if (y[1] !== tr.model || (tr.item && y[0] !== tr.item)) return; ok += y[4]; own += y[5]; post += y[6]; has = true; });
-      (r.d || []).forEach(d => { const meta = (D().ng_meta || {})[d[0]]; const mdl = modelOfCode(d[0]) || (meta && meta[0]); if (mdl !== tr.model || (tr.item && d[0] !== tr.item)) return; const T = d[3] ? ptypes : types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
+      (r.y || []).forEach(y => { if (y[1] !== tr.model || (it && itemName(y[0], y[2]) !== it)) return; ok += y[4]; own += y[5]; post += y[6]; has = true; });
+      (r.d || []).forEach(d => { const ci = codeInfo()[d[0]] || {}; if (ci.m !== tr.model || (it && ci.n !== it)) return; const T = d[3] ? ptypes : types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
     });
     const base = ok + own;
     return { has: has && base > 0, ok, own, post, base, pOwn: base ? own / base * 100 : 0, pPost: base ? post / base * 100 : 0, pTot: base ? (own + post) / base * 100 : 0, types, ptypes };
@@ -5942,7 +5977,7 @@ renderAll();
   function modelOfCode(code){ if (!CODE_MODEL){ CODE_MODEL = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { CODE_MODEL[y[0]] = y[1]; }); }); } return CODE_MODEL[code]; }
   function renderTrack(){
     const el = $('ngTrack'); if (!el) return;
-    CODE_MODEL = null;
+    CODE_MODEL = null; CODE_INFO = null;
     const days = yDays();
     const last = days[days.length - 1];
     if (!NG.tdate || (days.length && days.indexOf(NG.tdate) < 0)) NG.tdate = last;
@@ -5978,7 +6013,7 @@ renderAll();
     const prevR = rateOf(tr, periodDays(per, prevPeriodEnd(per, ref)));
     let ev = `<div class="ev">${md(ref)}: ${L('Chưa đủ dữ liệu so sánh', '비교 데이터 부족')}</div>`;
     if (curR.has && target > 0) ev = `<div class="ev ${curR.pTot <= target ? 'ok' : 'bad'}">${perLabel(per, ref)}: ${curR.pTot.toFixed(2)}% ${curR.pTot <= target ? L('✔ Đạt mục tiêu', '✔ 목표 달성') : L('✖ Chưa đạt mục tiêu', '✖ 목표 미달')}${prevR.has ? ` <small style="font-weight:600">(${L('kỳ trước', '전기')} ${prevR.pTot.toFixed(2)}%)</small>` : ''}</div>`;
-    const itemOpts = `<option value="">${L('Tất cả item', '전체 아이템')}</option>` + Object.entries(items).sort((a, b) => a[1] < b[1] ? -1 : 1).map(([c, n]) => `<option value="${esc(c)}"${c === tr.item ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const curIt = tr.item ? trItem(tr) : ''; const itemOpts = `<option value="">${L('Tất cả item', '전체 아이템')}</option>` + Object.keys(items).sort().map(n => `<option value="${esc(n)}"${n === curIt ? ' selected' : ''}>${esc(n)}</option>`).join('');
     const prevDays = periodDays(per, prevPeriodEnd(per, ref)), curDays = periodDays(per, ref);
     const cmpLab = `${perLabel(per, ref)} vs ${perLabel(per, prevPeriodEnd(per, ref))}`;
     return `<div class="trk" data-id="${id}">
