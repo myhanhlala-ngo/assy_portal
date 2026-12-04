@@ -219,6 +219,7 @@ body.auto .ahint{display:flex}
     <div class="row"><b style="color:var(--ink)"><span class="vi">Thời gian mỗi menu</span><span class="kr">메뉴별 표시 시간</span></b></div>
     <div class="chips" id="aChips"></div>
     <div class="row"><input type="checkbox" id="aPause"><label for="aPause"><span class="vi">Tạm dừng 60 giây khi có người thao tác (chuột / bàn phím)</span><span class="kr">사용자 조작 시 60초 일시정지</span></label></div>
+    <div class="row"><input type="checkbox" id="aSub"><label for="aSub"><span class="vi">Chạy lần lượt qua từng tab bên trong mỗi menu rồi mới sang menu kế tiếp (thời gian ở trên = mỗi tab)</span><span class="kr">메뉴 안의 각 탭을 차례로 표시한 후 다음 메뉴로 이동 (위 시간 = 탭당)</span></label></div>
     <div class="row"><input type="checkbox" id="aFull"><label for="aFull"><span class="vi">Toàn màn hình khi bắt đầu (thu gọn menu)</span><span class="kr">시작 시 전체 화면 (메뉴 접기)</span></label></div>
     <div class="row" style="margin-top:12px"><b style="color:var(--ink)"><span class="vi">Menu tham gia &amp; thời gian riêng</span><span class="kr">순환 메뉴 및 개별 시간</span></b></div>
     <div class="lst" id="aList"></div>
@@ -350,7 +351,7 @@ window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(app
 
 /* ===== Trình chiếu tự động giữa các menu ===== */
 const AK='assy_portal_auto';
-let AS={sec:60,pause:true,full:true,items:{}},AR={on:false,idx:0,left:0,paused:0,timer:null,dur:0};
+let AS={sec:60,pause:true,full:true,sub:true,items:{}},AR={on:false,idx:0,left:0,paused:0,timer:null,dur:0,st:null};
 try{Object.assign(AS,JSON.parse(localStorage.getItem(AK)||'{}'))}catch(e){}
 const AORDER=['home'].concat(Object.keys(apps));
 const aname=id=>id==='home'?(lang==='vi'?'Tổng quan':'종합 현황'):(lang==='vi'?apps[id].vi:apps[id].kr);
@@ -358,34 +359,54 @@ function aItem(id){const d=AS.items[id]||{};return {on:d.on!==undefined?d.on:(id
 function aSave(){try{localStorage.setItem(AK,JSON.stringify(AS))}catch(e){}}
 function aList(){return AORDER.filter(id=>aItem(id).on)}
 function aDur(id){return Math.max(5,aItem(id).sec||AS.sec)}
+function aDurAll(id){return aDur(id)*(AS.sub!==false&&SUBN[id]>1?SUBN[id]:1)}
 const fmt=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+'s';
 function renderPanel(){
  $('aChips').innerHTML=[15,30,60,120,300,600].map(v=>`<button class="${AS.sec===v?'on':''}" onclick="AS.sec=${v};aSave();renderPanel()">${v<60?v+' '+T('giây','초'):(v/60)+' '+T('phút','분')}</button>`).join('')+
   `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-3)">${T('Khác','직접')} <input type="number" min="5" max="3600" value="${AS.sec}" style="width:70px;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 6px;text-align:right" onchange="AS.sec=Math.max(5,+this.value||60);aSave();renderPanel()"> ${T('giây','초')}</span>`;
- $('aPause').checked=!!AS.pause;$('aFull').checked=!!AS.full;
+ $('aPause').checked=!!AS.pause;$('aFull').checked=!!AS.full;$('aSub').checked=AS.sub!==false;
  $('aList').innerHTML=AORDER.map(id=>{const it=aItem(id),a=apps[id];
   return `<div class="it"><input type="checkbox" ${it.on?'checked':''} onchange="aSet('${id}','on',this.checked)"><span class="nm"><b>${id==='home'?T('Tổng quan','종합 현황'):T(a.vi,a.kr)}</b><small>${id==='home'?T('Trang tổng quan portal','포털 홈'):(a.ext?T('Dự án riêng','별도 프로젝트'):a.code)}</small></span><input type="number" min="0" max="3600" placeholder="${AS.sec}" value="${it.sec||''}" title="${lang==='vi'?'Để trống = dùng thời gian chung':'비우면 공통 시간'}" onchange="aSet('${id}','sec',Math.max(0,+this.value||0))"><span class="u">${T('giây','초')}</span></div>`}).join('');
- const L=aList(),tot=L.reduce((s,id)=>s+aDur(id),0);
+ const L=aList(),tot=L.reduce((s,id)=>s+aDurAll(id),0);
  $('aSum').innerHTML=L.length?T(`${L.length} menu · 1 vòng ≈ ${fmt(tot)}`,`${L.length}개 메뉴 · 1회전 ≈ ${fmt(tot)}`):T('Chưa chọn menu nào','선택된 메뉴 없음');
  $('aGo').className='btnp'+(AR.on?' stop':'');$('aGo').innerHTML=AR.on?T('■ Dừng trình chiếu','■ 순환 중지'):T('▶ Bắt đầu','▶ 시작');
 }
 function aSet(id,k,v){const d=AS.items[id]=Object.assign(aItem(id),AS.items[id]||{});d[k]=v;aSave();renderPanel()}
 $('aPause').addEventListener('change',e=>{AS.pause=e.target.checked;aSave()});
 $('aFull').addEventListener('change',e=>{AS.full=e.target.checked;aSave()});
+$('aSub').addEventListener('change',e=>{AS.sub=e.target.checked;aSave();renderPanel()});
+/* các tab con bên trong ứng dụng (cùng tên miền → đọc được trong khung) */
+const SUBSEL=['.tab-nav .tab-btn','.tabs .tab','nav.tabs [role=tab]','#main-tabs .tb','#rtabs button'];
+const SUBN={};try{Object.assign(SUBN,JSON.parse(localStorage.getItem('assy_portal_subn')||'{}'))}catch(e){}
+function subTabs(id){
+ if(id==='home'||!apps[id]||apps[id].ext)return [];
+ let d;try{d=FR[id]&&FR[id].contentDocument}catch(e){return []}if(!d||!d.body)return [];
+ for(const q of SUBSEL){const t=[...d.querySelectorAll(q)].filter(b=>b.offsetParent!==null&&!b.disabled);if(t.length>=2){if(SUBN[id]!==t.length){SUBN[id]=t.length;try{localStorage.setItem('assy_portal_subn',JSON.stringify(SUBN))}catch(e){}}return t}}
+ return [];
+}
+function subLabel(b){b=b.querySelector('.tab-txt b')||b;const t=(b.innerText||b.textContent||'').replace(/\s+/g,' ').trim();
+ const ko=(t.match(/[\uac00-\ud7a3][\uac00-\ud7a3\s·\/()0-9]*/g)||[]).join(' ').replace(/\s+/g,' ').trim(),vi=t.replace(/[\uac00-\ud7a3]+/g,' ').replace(/\s+/g,' ').replace(/^[\s·\/]+|[\s·\/]+$/g,'').trim();
+ const pk=lang==='vi'?vi:ko,ok=/[A-Za-z\u00C0-\u1EF9\uac00-\ud7a3]{2}/.test(pk);
+ return (ok?pk:t).replace(/^[^A-Za-z0-9\u00C0-\u1EF9\uac00-\ud7a3①-⑳]+/,'').slice(0,40)}
+function subClick(id,k){const t=subTabs(id);if(!t[k])return false;AR.quiet=Date.now()+800;try{t[k].click()}catch(e){}AR.st={id,k,n:t.length,lab:subLabel(t[k])};return true}
 function togglePanel(v){const p=$('apanel'),on=v===undefined?!p.classList.contains('show'):v;if(on)renderPanel();p.classList.toggle('show',on)}
 document.addEventListener('mousedown',e=>{if(!e.target.closest('#apanel,#autoBtn'))togglePanel(false)});
 function aShow(id){if(id==='home')goHome();else openApp(id)}
 function aGo(i){const L=aList();if(!L.length){autoStop();return}AR.idx=(i+L.length)%L.length;const id=L[AR.idx];
  /* nạp trước menu kế tiếp để chuyển mượt */
  const nx=L[(AR.idx+1)%L.length];if(nx!=='home'&&apps[nx])frameOf(nx);
- aShow(id);AR.dur=aDur(id);AR.left=AR.dur;aPaint()}
+ aShow(id);AR.dur=aDur(id);AR.left=AR.dur;AR.st=null;AR.stTry=0;if(AS.sub!==false)subClick(id,0);aPaint()}
 function aPaint(){const L=aList(),id=L[AR.idx]||'home';
- $('ahName').textContent=aname(id);$('ahT').textContent=fmt(AR.left);$('autoCd').textContent=AR.on?' '+fmt(AR.left):'';
+ $('ahName').textContent=aname(id)+(AR.st&&AR.st.id===id&&AR.st.n>1?` · ${AR.st.lab} (${AR.st.k+1}/${AR.st.n})`:'');$('ahT').textContent=fmt(AR.left);$('autoCd').textContent=AR.on?' '+fmt(AR.left):'';
  $('ahPs').textContent=AR.paused>Date.now()?(lang==='vi'?'tạm dừng':'일시정지'):(AR.hold?(lang==='vi'?'đã dừng':'정지'):'');
  $('ahP').textContent=AR.hold?'▶':'⏸';
  const i=$('abarI');i.style.transform=`scaleX(${AR.dur?AR.left/AR.dur:0})`}
 function aTick(){if(!AR.on)return;
- if(!AR.hold&&AR.paused<=Date.now()){AR.left--;if(AR.left<=0){aGo(AR.idx+1);return}}
+ const cid=aList()[AR.idx];
+ if(AS.sub!==false&&!AR.st&&AR.stTry<15){AR.stTry++;subClick(cid,0)}            /* khung chưa tải xong → thử lại */
+ if(!AR.hold&&AR.paused<=Date.now()){AR.left--;if(AR.left<=0){
+   if(AS.sub!==false&&AR.st&&AR.st.id===cid&&AR.st.k+1<subTabs(cid).length){subClick(cid,AR.st.k+1);AR.dur=aDur(cid);AR.left=AR.dur;aPaint();return}
+   aGo(AR.idx+1);return}}
  aPaint()}
 function autoStart(){const L=aList();if(!L.length){togglePanel(true);return}
  AR.on=true;AR.hold=false;AR.paused=0;document.body.classList.add('auto');$('autoBtn').classList.add('on');
@@ -398,7 +419,7 @@ function autoStartStop(){AR.on?autoStop():(autoStart(),togglePanel(false))}
 function autoNext(){if(AR.on)aGo(AR.idx+1)}
 function autoPauseToggle(){AR.hold=!AR.hold;AR.paused=0;aPaint()}
 /* người dùng thao tác → tạm dừng 60 giây (kể cả bấm vào trong ứng dụng) */
-function aUser(){if(AR.on&&AS.pause&&!AR.hold){AR.paused=Date.now()+60000;aPaint()}}
+function aUser(){if(AR.quiet>Date.now())return;if(AR.on&&AS.pause&&!AR.hold){AR.paused=Date.now()+60000;aPaint()}}
 ['mousedown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('.ahint,#apanel,#autoBtn'))return;aUser()},true));
 window.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement&&document.activeElement.tagName==='IFRAME')aUser()},0));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AR.on)autoStop()});
