@@ -75,8 +75,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     min-height:100vh;
     padding:20px 22px 40px;
   }
-  .wrap{max-width:1480px; margin:0 auto;}
-  @media (min-width:1600px){ body{ padding-left:32px; padding-right:32px; } }
+  .wrap{max-width:none; margin:0 auto;}  /* full chiều ngang để trình chiếu */
+  @media (min-width:1600px){ body{ padding-left:20px; padding-right:20px; } }
+  @media (min-width:2200px){ .wrap{ max-width:2400px; } }
 
   /* ---------- HEADER ---------- */
   header.top{
@@ -5956,13 +5957,18 @@ body.is-scrolled .tab-nav .tab-btn .tab-ico{ width:28px; height:28px; flex-basis
 
   /* ======================= TAB THEO DÕI CẢI TIẾN ======================= */
   function trackList(){ return Object.entries(tracks()).filter(([, v]) => v && typeof v === 'object').sort((a, b) => (a[1].ord || 0) - (b[1].ord || 0)); }
-  function modelsAll(){ const m = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { if (y[1]) { m[y[1]] = m[y[1]] || {}; m[y[1]][y[0]] = y[2] + (y[3] ? ' (' + y[3] + ')' : ''); } }); }); return m; }
+  function modelsAll(){ const m = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { if (y[1]) { m[y[1]] = m[y[1]] || {}; const nm = itemName(y[0], y[2]); m[y[1]][nm] = nm; } }); }); return m; }
+  // tên item (gộp mọi màu); dữ liệu cũ lưu theo mã → đổi sang tên
+  function itemName(code, name){ return String(name || (codeInfo()[code] || {}).n || code || '').trim(); }
+  let CODE_INFO = null;
+  function codeInfo(){ if (!CODE_INFO){ CODE_INFO = {}; const meta = D().ng_meta || {}; Object.keys(meta).forEach(c => { CODE_INFO[c] = { m: meta[c][0], n: String(meta[c][1] || '').replace(/^.*?;\s*/, '').trim() }; }); allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { CODE_INFO[y[0]] = { m: y[1], n: String(y[2] || '').trim() }; }); }); } return CODE_INFO; }
+  function trItem(tr){ const ci = codeInfo()[tr.item]; return ci ? ci.n : tr.item; }
   // tỷ lệ cho 1 tracker trên 1 tập ngày
   function rateOf(tr, days){
-    let ok = 0, own = 0, post = 0, has = false; const types = {}, ptypes = {};
+    let ok = 0, own = 0, post = 0, has = false; const types = {}, ptypes = {}, it = tr.item ? trItem(tr) : '';
     days.forEach(iso => { const r = dayRec(iso); if (!r) return;
-      (r.y || []).forEach(y => { if (y[1] !== tr.model || (tr.item && y[0] !== tr.item)) return; ok += y[4]; own += y[5]; post += y[6]; has = true; });
-      (r.d || []).forEach(d => { const meta = (D().ng_meta || {})[d[0]]; const mdl = modelOfCode(d[0]) || (meta && meta[0]); if (mdl !== tr.model || (tr.item && d[0] !== tr.item)) return; const T = d[3] ? ptypes : types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
+      (r.y || []).forEach(y => { if (y[1] !== tr.model || (it && itemName(y[0], y[2]) !== it)) return; ok += y[4]; own += y[5]; post += y[6]; has = true; });
+      (r.d || []).forEach(d => { const ci = codeInfo()[d[0]] || {}; if (ci.m !== tr.model || (it && ci.n !== it)) return; const T = d[3] ? ptypes : types; T[d[1]] = (T[d[1]] || 0) + d[2]; });
     });
     const base = ok + own;
     return { has: has && base > 0, ok, own, post, base, pOwn: base ? own / base * 100 : 0, pPost: base ? post / base * 100 : 0, pTot: base ? (own + post) / base * 100 : 0, types, ptypes };
@@ -5971,7 +5977,7 @@ body.is-scrolled .tab-nav .tab-btn .tab-ico{ width:28px; height:28px; flex-basis
   function modelOfCode(code){ if (!CODE_MODEL){ CODE_MODEL = {}; allDays().forEach(d => { const r = dayRec(d); (r && r.y || []).forEach(y => { CODE_MODEL[y[0]] = y[1]; }); }); } return CODE_MODEL[code]; }
   function renderTrack(){
     const el = $('ngTrack'); if (!el) return;
-    CODE_MODEL = null;
+    CODE_MODEL = null; CODE_INFO = null;
     const days = yDays();
     const last = days[days.length - 1];
     if (!NG.tdate || (days.length && days.indexOf(NG.tdate) < 0)) NG.tdate = last;
@@ -6007,7 +6013,7 @@ body.is-scrolled .tab-nav .tab-btn .tab-ico{ width:28px; height:28px; flex-basis
     const prevR = rateOf(tr, periodDays(per, prevPeriodEnd(per, ref)));
     let ev = `<div class="ev">${md(ref)}: ${L('Chưa đủ dữ liệu so sánh', '비교 데이터 부족')}</div>`;
     if (curR.has && target > 0) ev = `<div class="ev ${curR.pTot <= target ? 'ok' : 'bad'}">${perLabel(per, ref)}: ${curR.pTot.toFixed(2)}% ${curR.pTot <= target ? L('✔ Đạt mục tiêu', '✔ 목표 달성') : L('✖ Chưa đạt mục tiêu', '✖ 목표 미달')}${prevR.has ? ` <small style="font-weight:600">(${L('kỳ trước', '전기')} ${prevR.pTot.toFixed(2)}%)</small>` : ''}</div>`;
-    const itemOpts = `<option value="">${L('Tất cả item', '전체 아이템')}</option>` + Object.entries(items).sort((a, b) => a[1] < b[1] ? -1 : 1).map(([c, n]) => `<option value="${esc(c)}"${c === tr.item ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const curIt = tr.item ? trItem(tr) : ''; const itemOpts = `<option value="">${L('Tất cả item', '전체 아이템')}</option>` + Object.keys(items).sort().map(n => `<option value="${esc(n)}"${n === curIt ? ' selected' : ''}>${esc(n)}</option>`).join('');
     const prevDays = periodDays(per, prevPeriodEnd(per, ref)), curDays = periodDays(per, ref);
     const cmpLab = `${perLabel(per, ref)} vs ${perLabel(per, prevPeriodEnd(per, ref))}`;
     return `<div class="trk" data-id="${id}">
