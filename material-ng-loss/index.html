@@ -708,6 +708,7 @@ window.addEventListener('load', function () {
       var ks = Object.keys(STORE.months || {}).sort();
       if (!ks.length) return;
       if (!STORE.months[STORE.current]) STORE.current = ks[ks.length - 1];
+      if (!window.__openPicked && typeof openMonthKey === 'function') { window.__openPicked = 1; STORE.current = openMonthKey(ks) || STORE.current; }
       try { localStorage.setItem('lossVT_store_v1', JSON.stringify(STORE)); } catch (e) { }
       if (typeof window.refreshAll === 'function') window.refreshAll({});
     }
@@ -1064,7 +1065,9 @@ function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 const EMB=JSON.parse(document.getElementById('appdata').textContent);
 let STORE=(()=>{const s=lsGet(LS_KEY); return (s&&s.months&&Object.keys(s.months).length&&(s.savedAt||0)>=(EMB.savedAt||0))?s:EMB})();
-if(!STORE.months[STORE.current]) STORE.current=Object.keys(STORE.months).sort().pop();
+/* mở trang: tháng hiện tại nếu có dữ liệu, không thì tháng gần nhất trước đó (hoặc tháng mới nhất) */
+function openMonthKey(ks){ const t=new Date(), o=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0'); if(!ks.length) return null; if(ks.includes(o)) return o; const b=ks.filter(k=>k<o); return b.length?b[b.length-1]:ks[ks.length-1]; }
+STORE.current=openMonthKey(Object.keys(STORE.months).sort())||STORE.current;
 let DATA=STORE.months[STORE.current];
 const P_NAMES=['Auto','RW','Đầu vào'];
 const st={model:'',from:0,to:Math.max(0,DATA.days.length-1),on:[true,true,true],sort:{k:'cost',dir:-1},q:''};

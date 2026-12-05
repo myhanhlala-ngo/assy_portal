@@ -1442,6 +1442,13 @@ function classify(label) {
 const LSKEY = 'intops_daily_manpower_assembly_0919_v35';
 let STORE = { days: {}, versions: [], lang: 'both', writer: 'Xuân' };
 let CUR = '', DATA = null, plantFilter = {}, editing = false, lastSnap = 0;
+/* ngày mở trang: ngày mới nhất trong tháng hiện tại; tháng này chưa có → ngày gần nhất trước hôm nay; không có → ngày cuối */
+function openDayKey(keys){
+  if (!keys || !keys.length) return '';
+  const t = new Date(), ym = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'), td = ym + '-' + String(t.getDate()).padStart(2, '0');
+  const inM = keys.filter(k => k.slice(0, 7) === ym); if (inM.length) return inM[inM.length - 1];
+  const before = keys.filter(k => k <= td); return before.length ? before[before.length - 1] : keys[keys.length - 1];
+}
 
 function persist(msg) {
   if (window.__BATCH__) { window.__BATCH_DIRTY__ = 1; return; }
@@ -3091,7 +3098,7 @@ const SAMPLE = {
   $('inWriter').value = STORE.writer || 'Xuân';
   setLang(STORE.lang || 'both');
   const keys = Object.keys(STORE.days).filter(isKey).sort();
-  setDay(STORE.current && STORE.days[STORE.current] ? STORE.current : keys[keys.length - 1]);
+  setDay(openDayKey(keys) || keys[keys.length - 1]);   // mở trang: ngày mới nhất của tháng hiện tại
   persist('');
 })();
 
@@ -3170,6 +3177,7 @@ var SYNC_POLL_MS = 10000;     // kiểm tra thay đổi của người khác m�
     const keys = Object.keys(STORE.days).filter(isKey).sort();
     if (!keys.length) return;
     if (!STORE.days[CUR]) CUR = keys[keys.length - 1];
+    if (!window.__openPicked) { window.__openPicked = 1; CUR = openDayKey(keys) || CUR; }
     STORE.current = CUR; DATA = STORE.days[CUR]; migrate(DATA);
     try { renderDates(); syncHead(); render(); } catch (e) { console.warn(e); }
     try { if (!document.getElementById('viewSum').hidden) renderSummary(); } catch (e) { }

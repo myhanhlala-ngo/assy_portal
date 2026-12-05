@@ -1152,7 +1152,7 @@ async function initStore(){
         MONTHS[id]=nm;changed=true;
       });
       if(!snap.metadata.fromCache) setStatus('ok','Đã đồng bộ');
-      if(firstSnap&&!snap.metadata.fromCache){firstSnap=false;pickLatest();return;}
+      if(firstSnap&&!snap.metadata.fromCache){firstSnap=false;pickLatest(true);return;}
       if(!changed) return;
       if(!cur||!MONTHS[cur]) pickLatest();
       else if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('td.ed')) needRender=true;
@@ -1181,7 +1181,7 @@ async function initStore(){
     { const useLoc=loc&&loc.org&&(!seed.savedAt||(loc.savedAt||'')>=seed.savedAt||!seed.org); ORG=orgSan(useLoc?loc.org:seed.org); orgRefresh(); }
     { const useL=loc&&Array.isArray(loc.staff)&&(loc.staff.length||!Array.isArray(seed.staff)||!seed.staff.length)&&(!seed.savedAt||(loc.savedAt||'')>=seed.savedAt||!Array.isArray(seed.staff)); STAFF=clone(useL?loc.staff:(seed.staff||[])); STAFF_CUR=curSan(useL?loc.staffCur:seed.staffCur); }
     setStatus('local','Lưu trên trình duyệt này');
-    pickLatest();
+    pickLatest(true);
   }
 }
 
@@ -1316,9 +1316,11 @@ function agg(r){
 }
 
 /* ---------- render ---------- */
-function pickLatest(){
-  const ids=monthIds(); if(!cur||!MONTHS[cur]) cur=ids[ids.length-1]||null;
-  from=0; end=Math.max(0,days().length-1); userMovedEnd=false; render();
+/* mở trang (open=true): tháng hiện tại nếu có, không thì tháng gần nhất trước đó; ngày = ngày mới nhất có số liệu */
+function openMonthId(ids){const t=new Date(),o=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');if(!ids.length)return null;if(ids.includes(o))return o;const b=ids.filter(x=>x<o);return b.length?b[b.length-1]:ids[ids.length-1];}
+function pickLatest(open){
+  const ids=monthIds(); if(open||!cur||!MONTHS[cur]) cur=(open?openMonthId(ids):ids[ids.length-1])||null;
+  from=0; end=Math.max(0,days().length-1); S=calc(days()); end=lastDataIdx(); userMovedEnd=false; render();
 }
 function lastDataIdx(){const ds=days();const s=calc(ds);for(let i=ds.length-1;i>=0;i--) if(s.isWork[i]) return i;return Math.max(0,ds.length-1);}
 

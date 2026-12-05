@@ -3171,6 +3171,16 @@ window.ASSY_TR = window.ASSY_TR || (function () {
   window.addEventListener('beforeprint', function () { if (chart) chart.resize(); });
 
   /* ================= init ================= */
+  /* mở trang: ngày mới nhất CÓ SỐ LIỆU của tháng hiện tại; tháng này chưa có → ngày có số liệu gần nhất trước hôm nay */
+  function openPick() {
+    var t = new Date(), ym = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2), td = ym + '-' + ('0' + t.getDate()).slice(-2);
+    var has = function (d) { var o = state.days[d]; return !!(o && Object.keys(o).some(function (k) { var v = o[k]; return v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length); })); };
+    var ks = dayKeys(), data = ks.filter(has);
+    var pick = data.filter(function (d) { return d.slice(0, 7) === ym && d <= td; }).pop() || data.filter(function (d) { return d <= td; }).pop() || ks.filter(function (d) { return d <= td; }).pop() || ks[ks.length - 1];
+    if (!pick) return;
+    state.meta.sel = pick; var m = pick.slice(0, 7);
+    try { state.meta.month = costDaysIn(m).length >= 2 ? m : sec3Month(pick); } catch (e) { state.meta.month = m; }
+  }
   function normalize() {
     state.meta = state.meta || {}; state.items = state.items || {}; state.days = state.days || {}; state.fc = state.fc || {};
     state.months = state.months || {}; state.notes = state.notes || {}; state.sources = state.sources || [];
@@ -3196,6 +3206,7 @@ function __assyQRAttach() {
     busy: function () { return !!editing; },
     refresh: function () {
       normalize();
+      if (!window.__openPicked) { window.__openPicked = 1; openPick(); }
       renderAll();
       try { idbSet(docKey('state'), state); } catch (e) { }
     }
@@ -3213,6 +3224,7 @@ function __assyQRAttach() {
   idbOpen().then(function () { return Promise.all([idbGet(docKey('state')), idbGet(docKey('versions'))]); }).then(function (r) {
     var stored = r[0]; versions = r[1] || [];
     if (stored && stored.meta && (stored.meta.savedAt || '') > (seed.meta.savedAt || '')) { state = stored; }
+    normalize(); openPick();
     renderAll();
 /* ===== ASSY_SYNC_ADAPTER_BEGIN ===== */
     __assyQRAttach();

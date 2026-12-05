@@ -945,7 +945,7 @@ window.addEventListener('load', function () {
     busy: function () { return (typeof _busy !== 'undefined' && _busy > 0) || (typeof _hrEdit !== 'undefined' && !!_hrEdit); },
     refresh: function () {
       DB = normalizeDB(DB);
-      if (!dbMonths().includes(SEL_MONTH)) { var ms = dbMonths(); SEL_MONTH = ms.includes(_openMonth()) ? _openMonth() : ms[ms.length - 1] || _openMonth(); }
+      if (!window.__openPicked || !dbMonths().includes(SEL_MONTH)) { window.__openPicked = 1; SEL_MONTH = _pickOpenMonth(dbMonths()); _dlyDate = null; }
       afterDataChange();
     },
     onSynced: function () { try { _dirty = false; _savedSig = _dbSig(); _renderSaveBar(); } catch (e) { } }
@@ -1620,6 +1620,8 @@ let SEL_MONTH="2026-11";
 function _p2(n){return String(n).padStart(2,'0');}
 /* tháng mở mặc định = tháng hiện tại theo lịch */
 function _openMonth(){const t=new Date();return `${t.getFullYear()}-${_p2(t.getMonth()+1)}`;}
+/* mở trang: tháng hiện tại nếu đã có dữ liệu, nếu chưa → tháng gần nhất trước đó (hoặc tháng mới nhất) */
+function _pickOpenMonth(ms){const o=_openMonth();if(!ms||!ms.length)return o;if(ms.includes(o))return o;const b=ms.filter(m=>m<o);return b.length?b[b.length-1]:ms[ms.length-1];}
 function _monthHasData(k){const pre=k+'-';return ['prod','pp','ng'].some(x=>Object.keys(DB[x]||{}).some(i=>i.startsWith(pre)))||!!(DB.hr&&DB.hr[k]&&(Object.keys(DB.hr[k].days||{}).length||Object.keys(DB.hr[k].money||{}).length));}
 function _isoOf(y,m,d){if(!(y>=2000&&y<=2100&&m>=1&&m<=12&&d>=1&&d<=31))return null;const t=new Date(y,m-1,d);if(t.getMonth()!==m-1)return null;return `${y}-${_p2(m)}-${_p2(d)}`;}
 function _selYM(){const m=String(SEL_MONTH||'').match(/^(\d{4})-(\d{2})$/);return m?[+m[1],+m[2]]:[new Date().getFullYear(),new Date().getMonth()+1];}
@@ -1682,7 +1684,7 @@ function _dbEns(db,mk){if(!db.months.includes(mk))db.months.push(mk);db.months.s
 function materialize(){
   if(!DB||!DB.v)DB=normalizeDB(DB);
   const ms=dbMonths();
-  if(!SEL_MONTH||(!ms.includes(SEL_MONTH)&&ms.length))SEL_MONTH=ms.length?ms[ms.length-1]:`${new Date().getFullYear()}-${_p2(new Date().getMonth()+1)}`;
+  if(!SEL_MONTH||(!ms.includes(SEL_MONTH)&&ms.length))SEL_MONTH=_pickOpenMonth(ms);
   const mk=SEL_MONTH,pre=mk+'-';
   const H=_hrMonth(mk);HR_DAILY=H;HR_ARCHIVE={};
   const off=md=>_hrIsOff(H,md);
@@ -3025,7 +3027,7 @@ function LB(ko,vi){return _lang==='ko'?ko:_lang==='vi'?vi:vi+'\n'+ko;}
 const _pad2=n=>String(n).padStart(2,'0');
 function getState(){return JSON.parse(JSON.stringify({v:2,DB,SEL_MONTH,NG_MODEL_MAP,KRW_VND}));}
 function setState(o){
-  if(o&&o.DB){DB=normalizeDB(JSON.parse(JSON.stringify(o.DB)));SEL_MONTH=o.SEL_MONTH||null;if(o.NG_MODEL_MAP)NG_MODEL_MAP=o.NG_MODEL_MAP;if(o.KRW_VND)KRW_VND=o.KRW_VND;return;}
+  if(o&&o.DB){DB=normalizeDB(JSON.parse(JSON.stringify(o.DB)));SEL_MONTH=null;/* mở trang luôn về tháng hiện tại / mới nhất */if(o.NG_MODEL_MAP)NG_MODEL_MAP=o.NG_MODEL_MAP;if(o.KRW_VND)KRW_VND=o.KRW_VND;return;}
   if(!o||!Array.isArray(o.D))throw new Error('Dữ liệu sao lưu không hợp lệ / 잘못된 백업 데이터');
   const A=v=>Array.isArray(v)?v:[];
   D=A(o.D);PL=A(o.PL);AC=A(o.AC);AH=A(o.AH);YL=A(o.YL);IN=A(o.IN);GD=A(o.GD);RG=A(o.RG);TM=A(o.TM);XS=A(o.XS||[]);PP=A(o.PP);DR=A(o.DR);

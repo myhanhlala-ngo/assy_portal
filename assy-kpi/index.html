@@ -890,7 +890,9 @@ function lastDataMonth(){
   var mx = 0; Object.keys(S.data.months||{}).forEach(function(k){ k=+k; if (k>=202601 && k<=202612 && k>mx) mx=k; });
   return mx ? mx%100 : 12;
 }
-if (!S.cutoff) S.cutoff = lastDataMonth();
+/* mở trang: chốt đến tháng hiện tại nếu đã có số liệu, không thì tháng có số liệu mới nhất */
+function openCutoff(){ var t=new Date(), cm=t.getMonth()+1, ld=lastDataMonth(); return t.getFullYear()===2026 ? Math.min(cm, ld) : ld; }
+S.cutoff = openCutoff();
 
 /* ---------------- i18n ---------------- */
 function L(vi, ko){ if (S.lang==='vi') return vi; if (S.lang==='ko') return ko; return ko+' · '+vi; }
@@ -2331,10 +2333,10 @@ if (window.AssySync){
     app: 'assy-kpi',
     root: function(){ return S; },
     maps: ['manual','notes'],
-    skip: ['lang','savedAt','ts'],
+    skip: ['lang','savedAt','ts','cutoff'],
     anchor: '#status',
     busy: function(){ var a=document.activeElement; return !!(a && (a.isContentEditable || a.matches && a.matches('input.rma-in'))); },
-    refresh: function(){ try{ renderAll(); lsSet(stateObj()); updateStatus(); }catch(e){ console.warn('assy-kpi refresh', e); } }
+    refresh: function(){ try{ if (!window.__openPicked){ window.__openPicked=1; S.cutoff=openCutoff(); } renderAll(); lsSet(stateObj()); updateStatus(); }catch(e){ console.warn('assy-kpi refresh', e); } }
   });
   window.__assySync = SYNC;
 }
