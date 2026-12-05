@@ -3069,10 +3069,13 @@ window.ASSY_TR = window.ASSY_TR || (function () {
   var ACT = {
     manager: function () { mgrMonth = state.meta.sel.slice(0, 7); renderManager(); openM('#mManager'); },
     addDay: function () {
-      var ks = dayKeys(), def = ks.length ? nextWork(ks[ks.length - 1]) : kd(new Date());
+      /* mặc định = hôm nay (trước đây lấy ngày sau ngày cuối danh sách → ngày 31/12 tạo sẵn → nhảy sang năm sau) */
+      var now = new Date(), def = kd(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
       var v = prompt('Ngày số liệu mới (YYYY-MM-DD) · 새 날짜', def); if (!v) return;
       var p = E.parseDateCell(v.trim()); if (!p || !p.y) return alert('Ngày không hợp lệ');
       var d = E.ymd(p.y, p.m, p.d);
+      var gap = Math.abs((pd(d) - pd(def)) / 864e5);
+      if (gap > 60 && !confirm('Ngày ' + dmy(d) + ' cách hôm nay ' + Math.round(gap) + ' ngày – đúng ngày/năm chưa? · 날짜(연도) 확인')) return;
       state.days[d] = state.days[d] || {};
       selectDate(d);
       if (!editing) toggleEdit();
@@ -3186,7 +3189,11 @@ window.ASSY_TR = window.ASSY_TR || (function () {
     state.months = state.months || {}; state.notes = state.notes || {}; state.sources = state.sources || [];
     if (!state.meta.docId) state.meta.docId = seed.meta.docId || 'default';
     if (!dayKeys().length) { var t = kd(new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))); state.days[t] = {}; }
-    if (!state.days[state.meta.sel]) state.meta.sel = dayKeys().slice(-1)[0];
+    /* dọn ngày trống bị tạo nhầm năm (vd 2027-12-xx thay vì 2026-12-xx): ngày không có số liệu, xa hơn hôm nay 90 ngày */
+    (function () { var lim = Date.now() + 90 * 864e5; Object.keys(state.days).forEach(function (d) {
+      var o = state.days[d]; if (o && typeof o === 'object' && !Object.keys(o).length && !(state.notes && state.notes[d]) && pd(d).getTime() > lim) delete state.days[d]; }); })();
+    if (!dayKeys().length) { var t0 = kd(new Date(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()))); state.days[t0] = {}; }
+    if (!state.days[state.meta.sel]) { state.meta.sel = dayKeys().slice(-1)[0]; try { openPick(); } catch (e) { } }
     if (!state.meta.month) state.meta.month = state.meta.sel.slice(0, 7);
   }
 /* ===== ASSY_SYNC_ADAPTER_BEGIN ===== */
