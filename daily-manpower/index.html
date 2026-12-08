@@ -1320,7 +1320,7 @@ function agg(r){
 function openMonthId(ids){const t=new Date(),o=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');if(!ids.length)return null;if(ids.includes(o))return o;const b=ids.filter(x=>x<o);return b.length?b[b.length-1]:ids[ids.length-1];}
 function pickLatest(open){
   const ids=monthIds(); if(open||!cur||!MONTHS[cur]) cur=(open?openMonthId(ids):ids[ids.length-1])||null;
-  from=0; end=Math.max(0,days().length-1); S=calc(days()); end=lastDataIdx(); userMovedEnd=false; render();
+  from=0; end=Math.max(0,days().length-1); userMovedEnd=false; render();   // hiển thị cả tháng (ngày mới nhất được tô 'latest')
 }
 function lastDataIdx(){const ds=days();const s=calc(ds);for(let i=ds.length-1;i>=0;i--) if(s.isWork[i]) return i;return Math.max(0,ds.length-1);}
 
